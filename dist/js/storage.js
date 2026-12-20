@@ -5,7 +5,7 @@
  */
 
 import { getAirport } from './airports.js';
-import { isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=14';
+import { isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=15';
 
 const STORAGE_KEY_PREFIX = 'flyingmom_schedule_';
 const STORAGE_INDEX_KEY = 'flyingmom_months_index';

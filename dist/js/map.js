@@ -11,7 +11,7 @@
  */
 
 import { GWACHEON_BASE, getHomeBase } from './airports.js';
-import { STATUS_TYPES } from './location-engine.js?v=14';
+import { STATUS_TYPES } from './location-engine.js?v=15';
 import { NATURAL_EARTH_WORLD } from './natural-earth.js';
 import { CUSTOM_MAP_STYLE } from './map-style.js';
 import { getCurrentThemeConfig, onThemeChange } from './theme.js';

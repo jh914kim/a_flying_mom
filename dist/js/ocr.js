@@ -37,7 +37,7 @@
 
 import { getAirport } from './airports.js';
 import { parseFlightTime } from './timezone.js';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=14';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=15';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CONSTANTS & PATHS (Relative to import.meta.url for subpath deployment)
@@ -2285,10 +2285,16 @@ function parseKalCode(text) {
     return { kind: 'SKD_CODE', code: skdInfo.code, info: skdInfo };
   }
 
-  const m = norm.match(/^([A-Z0-9]{2})([0-9OIL]{2,4})([A-Z]?)$/);
+  const m = norm.match(/^([A-Z0-9]{2})([0-9OIL]{2,5})([A-Z]?)$/);
   if (m && /^(?:[A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])$/.test(m[1])) {
-    const digits = m[2].replace(/O/g, '0').replace(/[IL]/g, '1');
-    return { kind: 'FLIGHT', number: `${m[1]}${digits}${m[3]}` };
+    let digits = m[2].replace(/O/g, '0').replace(/[IL]/g, '1');
+    // Fix OCR duplicating leading '0' (e.g. "KEO0623" -> "00623" -> "0623")
+    if (digits.length === 5 && digits.startsWith('00')) {
+      digits = digits.slice(1);
+    }
+    if (digits.length >= 2 && digits.length <= 4) {
+      return { kind: 'FLIGHT', number: `${m[1]}${digits}${m[3]}` };
+    }
   }
   return { kind: 'OTHER', code: norm };
 }
@@ -2803,23 +2809,41 @@ async function recognizeKalPdfCalendarGrid(file, canvas, imageData, grid, target
         // Do not color-skip bars: blue training bars (e.g. GRD1) share sky-blue tones with LO,
         // and Stage 1 OCR cleanly filters out LO / T_NDUTY by text in parseKalCode().
 
-        // Render bar as dark text on white background based on distance from (bgR, bgG, bgB)
+        // Render bar as crisp dark text on white background based on distance from (bgR, bgG, bgB).
+        // Ignore outer rounded corners (x < 8 or x >= bw - 8) when computing text bounds & peak contrast.
         barCanvas.width = bw;
         barCanvas.height = bh;
         const barID = barCtx.createImageData(bw, bh);
         const bDst = barID.data;
-        let minX = Infinity, maxX = -1, minY = Infinity, maxY = -1;
+        const marginX = Math.min(10, Math.floor(bw * 0.1));
+        const marginY = Math.min(2, Math.floor(bh * 0.12));
+        let maxDiff = 0;
+        const diffs = new Float32Array(bw * bh);
         for (let yy = 0; yy < bh; yy++) {
           for (let xx = 0; xx < bw; xx++) {
             const si = ((by1 + yy) * width + (bx1 + xx)) * 4;
             const diff = Math.abs(data[si] - bgR) + Math.abs(data[si + 1] - bgG) + Math.abs(data[si + 2] - bgB);
-            if (diff > 80) {
+            diffs[yy * bw + xx] = diff;
+            if (xx >= marginX && xx < bw - marginX && yy >= marginY && yy < bh - marginY && diff > maxDiff) {
+              maxDiff = diff;
+            }
+          }
+        }
+        if (maxDiff < 55) continue;
+        const thresh = Math.max(45, maxDiff * 0.28);
+        const normDiv = Math.max(100, maxDiff * 0.82);
+        let minX = Infinity, maxX = -1, minY = Infinity, maxY = -1;
+        for (let yy = 0; yy < bh; yy++) {
+          for (let xx = 0; xx < bw; xx++) {
+            const inCore = xx >= marginX && xx < bw - marginX && yy >= marginY && yy < bh - marginY;
+            const diff = inCore ? diffs[yy * bw + xx] : 0;
+            if (inCore && diff > thresh) {
               if (xx < minX) minX = xx;
               if (xx > maxX) maxX = xx;
               if (yy < minY) minY = yy;
               if (yy > maxY) maxY = yy;
             }
-            const v = Math.max(0, Math.min(255, Math.round(255 - diff * 1.2)));
+            const v = inCore ? Math.max(0, Math.min(255, Math.round(255 * (1 - diff / normDiv)))) : 255;
             const di = (yy * bw + xx) * 4;
             bDst[di] = v; bDst[di + 1] = v; bDst[di + 2] = v; bDst[di + 3] = 255;
           }
@@ -2827,10 +2851,10 @@ async function recognizeKalPdfCalendarGrid(file, canvas, imageData, grid, target
         if (maxX < minX) continue;
         barCtx.putImageData(barID, 0, 0);
         const t1 = kalBuildLineTensor(barCanvas, {
-          x1: Math.max(0, minX - 3),
-          y1: Math.max(0, minY - 2),
-          x2: Math.min(bw, maxX + 4),
-          y2: Math.min(bh, maxY + 3)
+          x1: Math.max(0, minX - 4),
+          y1: Math.max(0, minY - 3),
+          x2: Math.min(bw, maxX + 5),
+          y2: Math.min(bh, maxY + 4)
         });
         if (!t1) continue;
 
@@ -2864,6 +2888,7 @@ async function recognizeKalPdfCalendarGrid(file, canvas, imageData, grid, target
   stage1Items.forEach((it, k) => {
     duties[it.dutyIdx].codeText = res1[k];
   });
+  diagnostics.rawDuties = duties.map(d => `${d.dayNum}:${d.codeText}`);
 
   // 4. Stage 2 OCR: Info box lines ONLY for FLIGHT and SKD_CODE duties
   const stage2Items = [];

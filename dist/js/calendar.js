@@ -17,12 +17,12 @@
  *     Footer meta: "출발·도착 현지 시각 · 도착 10월 21일 (수)"
  */
 
-import { getMonthSchedule } from './storage.js?v=14';
+import { getMonthSchedule } from './storage.js?v=15';
 import { getAirport, isKoreaBase } from './airports.js';
 import { formatInTz, getWeekdayInTz, parseFlightTime, parseLocalToUTC, formatKoreanMonthDayWeekday } from './timezone.js';
-import { getSortedFlightTimeline } from './location-engine.js?v=14';
-import { extractJourneys, getJourneysForMonth, getShortCityName } from './journey.js?v=14';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=14';
+import { getSortedFlightTimeline } from './location-engine.js?v=15';
+import { extractJourneys, getJourneysForMonth, getShortCityName } from './journey.js?v=15';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=15';
 
 const KOREA_TZ = 'Asia/Seoul';
 const LIST_COLLAPSED_LIMIT = 5;

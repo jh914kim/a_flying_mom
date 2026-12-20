@@ -150,8 +150,11 @@ export function getSkdCodeInfo(raw) {
   if (cleaned.startsWith('T_') && SKD_CODE_MAP.has(cleaned.slice(2))) {
     return SKD_CODE_MAP.get(cleaned.slice(2));
   }
-  // Handle OCR dropping underscore in "T_DO" -> "TDO" or reading "GRD1" as "GRDI"/"GRDL"
+  // Handle common OCR slips on small calendar bars ("T_DO"->"TDO", "ATDO"->"ATO"/"ATD0"/"AT0O", "GRD1"->"GRDI"/"GRDL")
   if (cleaned === 'TDO') return SKD_CODE_MAP.get('DO');
+  if (['ATO', 'ATD0', 'AT0O', 'AIDO', 'ATDQ'].includes(cleaned)) return SKD_CODE_MAP.get('ATDO');
+  if (['AD0', 'ADQ'].includes(cleaned)) return SKD_CODE_MAP.get('ADO');
+  if (['PD0', 'PDQ'].includes(cleaned)) return SKD_CODE_MAP.get('PDO');
   if (/^(?:T_?)?GRD[0-9IL]?$/.test(cleaned)) {
     const grdNorm = cleaned.replace(/^T_?/, '').replace(/[IL]$/, '1');
     return SKD_CODE_MAP.get(grdNorm) || {
