@@ -5,9 +5,9 @@
  */
 
 import { isKoreaBase, getAirport } from './airports.js';
-import { getSortedFlightTimeline } from './location-engine.js?v=13';
+import { getSortedFlightTimeline } from './location-engine.js?v=14';
 import { formatInTz, formatKoreanMonthDayWeekday } from './timezone.js';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=13';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=14';
 
 const KOREA_TZ = 'Asia/Seoul';
 

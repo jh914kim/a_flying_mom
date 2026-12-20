@@ -73,7 +73,12 @@ const SKD_CODE_ENTRIES = [
   { code: 'DFS',  category: 'SICK', label: 'SKD 미확정 (당일)', shortLabel: '미확정', icon: '❓', defaultBase: 'ICN' },
   { code: 'TEMP', category: 'SICK', label: '임시 병가 조치', shortLabel: '병가', icon: '🩺', defaultBase: 'ICN' },
 
-  // ── 기타 지상근무 (사무실 / 비자 / 노조) ──
+  // ── 기타 지상근무 / 교육 (사무실 / 비자 / 노조 / 본사 교육) ──
+  { code: 'GRD',  category: 'DUTY', label: '김포공항 본사 교육', shortLabel: '본사교육', icon: '📚', defaultBase: 'GMP' },
+  { code: 'GRD1', category: 'DUTY', label: '김포공항 본사 교육', shortLabel: '본사교육', icon: '📚', defaultBase: 'GMP' },
+  { code: 'GRD2', category: 'DUTY', label: '김포공항 본사 교육', shortLabel: '본사교육', icon: '📚', defaultBase: 'GMP' },
+  { code: 'GRD3', category: 'DUTY', label: '김포공항 본사 교육', shortLabel: '본사교육', icon: '📚', defaultBase: 'GMP' },
+  { code: 'GRD4', category: 'DUTY', label: '김포공항 본사 교육', shortLabel: '본사교육', icon: '📚', defaultBase: 'GMP' },
   { code: 'OFC',  category: 'DUTY', label: '사무실 지원', shortLabel: '지상근무', icon: '📋', defaultBase: 'ICN' },
   { code: 'SEND', category: 'DUTY', label: '업무 파견', shortLabel: '지상근무', icon: '📋', defaultBase: 'ICN' },
   { code: 'ITV',  category: 'DUTY', label: 'VISA 인터뷰', shortLabel: '인터뷰', icon: '📋', defaultBase: 'ICN' },
@@ -145,8 +150,19 @@ export function getSkdCodeInfo(raw) {
   if (cleaned.startsWith('T_') && SKD_CODE_MAP.has(cleaned.slice(2))) {
     return SKD_CODE_MAP.get(cleaned.slice(2));
   }
-  // Handle OCR dropping underscore in "T_DO" -> "TDO" (only for known T_-prefixed codes)
+  // Handle OCR dropping underscore in "T_DO" -> "TDO" or reading "GRD1" as "GRDI"/"GRDL"
   if (cleaned === 'TDO') return SKD_CODE_MAP.get('DO');
+  if (/^(?:T_?)?GRD[0-9IL]?$/.test(cleaned)) {
+    const grdNorm = cleaned.replace(/^T_?/, '').replace(/[IL]$/, '1');
+    return SKD_CODE_MAP.get(grdNorm) || {
+      code: grdNorm,
+      category: 'DUTY',
+      label: '김포공항 본사 교육',
+      shortLabel: '본사교육',
+      icon: '📚',
+      defaultBase: 'GMP'
+    };
+  }
 
   // Token-based match for strings like "IA 확인요망" or "DAY OFF (ADO)"
   const tokens = s.split(/[^A-Z0-9_]+/).filter(Boolean);

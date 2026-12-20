@@ -37,7 +37,7 @@
 
 import { getAirport } from './airports.js';
 import { parseFlightTime } from './timezone.js';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=13';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=14';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CONSTANTS & PATHS (Relative to import.meta.url for subpath deployment)
@@ -2800,9 +2800,8 @@ async function recognizeKalPdfCalendarGrid(file, canvas, imageData, grid, target
         bgG = Math.round(bgG / Math.max(1, bgCnt));
         bgB = Math.round(bgB / Math.max(1, bgCnt));
 
-        // Fast color skip only for Sky-blue layover bars (LO: R > 65 and B - R > 45).
-        // Do NOT skip olive-green or other colored bars so ADO/ATDO/YVC/IA/SA/OFC etc. are all recognized!
-        if (bgR > 65 && bgB - bgR > 45) continue;
+        // Do not color-skip bars: blue training bars (e.g. GRD1) share sky-blue tones with LO,
+        // and Stage 1 OCR cleanly filters out LO / T_NDUTY by text in parseKalCode().
 
         // Render bar as dark text on white background based on distance from (bgR, bgG, bgB)
         barCanvas.width = bw;

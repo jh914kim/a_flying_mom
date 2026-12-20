@@ -1,21 +1,21 @@
-import { initPwa } from './pwa.js?v=13';
+import { initPwa } from './pwa.js?v=14';
 /**
  * flying mom - Main Application Coordinator
  * Bootstraps modules, manages live clock ticker, weather updates,
  * lazy-loaded map, multi-tab sync, and mobile bottom navigation.
  */
 
-import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=13';
-import { getCurrentOrNextJourney } from './journey.js?v=13';
-import { fetchCurrentWeather, fetchDestinationWeather, clearWeatherCache } from './weather.js?v=13';
+import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=14';
+import { getCurrentOrNextJourney } from './journey.js?v=14';
+import { fetchCurrentWeather, fetchDestinationWeather, clearWeatherCache } from './weather.js?v=14';
 import { formatLocationTime, formatTzDateTime, formatMetaTime } from './timezone.js';
 import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js';
-import { initCalendar, prevCalendarMonth, nextCalendarMonth, renderCalendar } from './calendar.js?v=13';
-import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=13';
-import { initManagerListeners, openManagerModal } from './manager.js?v=13';
-import { getSampleSchedule } from './ocr.js?v=13';
+import { initCalendar, prevCalendarMonth, nextCalendarMonth, renderCalendar } from './calendar.js?v=14';
+import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=14';
+import { initManagerListeners, openManagerModal } from './manager.js?v=14';
+import { getSampleSchedule } from './ocr.js?v=14';
 import { initThemeSwitcher } from './theme.js';
-import { initKimCrewInteractive } from './kimcrew-interactive.js?v=13';
+import { initKimCrewInteractive } from './kimcrew-interactive.js?v=14';
 
 let liveClockInterval = null;
 let mapInitialized = false;

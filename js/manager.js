@@ -11,11 +11,11 @@ import {
   deleteMonthSchedule,
   getMonthSchedule,
   validateMonthSchedule
-} from './storage.js?v=13';
+} from './storage.js?v=14';
 import { searchAirports, getAirport, KOREA_BASES } from './airports.js';
-import { recognizeSchedulePhoto, recognizeKoreanAirNewPhoto, getSampleSchedule } from './ocr.js?v=13';
-import { refreshAllViews } from './app.js?v=13';
-import { getSkdCodeInfo, isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=13';
+import { recognizeSchedulePhoto, recognizeKoreanAirNewPhoto, getSampleSchedule } from './ocr.js?v=14';
+import { refreshAllViews } from './app.js?v=14';
+import { getSkdCodeInfo, isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=14';
 
 let currentEditingMonth = ''; // 'YYYY-MM'
 let flightRows = []; // [{ number, from, to, departure, arrival, isUncertain }]

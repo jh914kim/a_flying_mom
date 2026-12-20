@@ -5,8 +5,8 @@
 
 import { getAirport, isKoreaBase, GWACHEON_BASE, getHomeBase, calculateCommuteMinutes } from './airports.js';
 import { parseFlightTime } from './timezone.js';
-import { getAllSavedSchedules, getMonthSchedule } from './storage.js?v=13';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=13';
+import { getAllSavedSchedules, getMonthSchedule } from './storage.js?v=14';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=14';
 
 export const STATUS_TYPES = {
   UNKNOWN: 'UNKNOWN',
