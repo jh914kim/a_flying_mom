@@ -5,8 +5,9 @@
  */
 
 import { isKoreaBase, getAirport } from './airports.js';
-import { getSortedFlightTimeline } from './location-engine.js';
+import { getSortedFlightTimeline } from './location-engine.js?v=13';
 import { formatInTz, formatKoreanMonthDayWeekday } from './timezone.js';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=13';
 
 const KOREA_TZ = 'Asia/Seoul';
 
@@ -52,8 +53,8 @@ export function extractJourneys(customFlights = null) {
   for (let i = 0; i < timeline.length; i++) {
     const flight = timeline[i];
 
-    // Handle Standby (STBY) duties as isolated single-item journeys
-    if (flight.number === 'STBY') {
+    // Handle Standby (STBY) and all SKD exception duties as isolated single-item entries
+    if (isSkdExceptionCode(flight.number)) {
       if (currentLegs.length > 0) {
         journeys.push(buildJourneyObject(currentLegs));
         currentLegs = [];
@@ -106,9 +107,10 @@ export function extractJourneys(customFlights = null) {
   // Assign distinct rotating color palette index (0..5) to each journey for visual distinction
   let colorCounter = 0;
   for (const j of journeys) {
-    if (j.isStandby) {
+    if (j.isSpecialDuty) {
       j.colorIndex = -1;
-      j.colorClass = 'journey-color-standby';
+      const cat = (j.skdCategory || 'STANDBY').toLowerCase();
+      j.colorClass = `journey-color-${cat}`;
     } else {
       const idx = colorCounter % 6;
       j.colorIndex = idx;
@@ -149,7 +151,10 @@ function buildJourneyObject(flights) {
     }
   }
 
-  const isStandby = flights.length === 1 && firstFlight.number === 'STBY';
+  const skdInfo = flights.length === 1 ? getSkdCodeInfo(firstFlight.number) : null;
+  const isSpecialDuty = Boolean(skdInfo);
+  const isStandby = Boolean(skdInfo && skdInfo.category === 'STANDBY');
+  const skdCategory = skdInfo ? skdInfo.category : null;
 
   // Path nodes (e.g. ['ICN', 'LHR', 'ICN'])
   const routeNodes = [firstFlight.from];
@@ -201,7 +206,7 @@ function buildJourneyObject(flights) {
   // Calculate duration label (e.g. 2박 3일 or 당일 왕복)
   const diffDays = Math.round((targetEnd.getTime() - new Date(startKstDate + 'T00:00:00').getTime()) / (1000 * 60 * 60 * 24));
   let durationLabel = diffDays <= 0 ? '당일 왕복' : `${diffDays}박 ${diffDays + 1}일`;
-  if (isStandby) durationLabel = '대기 근무';
+  if (isSpecialDuty) durationLabel = skdInfo.shortLabel || '특수 일정';
 
   // Find primary destination city, country, airport, and scheduled arrival time
   let mainCity = '';
@@ -223,14 +228,14 @@ function buildJourneyObject(flights) {
   if (!mainCity && firstFlight.arrAirport) {
     mainCity = firstFlight.arrAirport.city.split('/')[0];
     mainCountry = firstFlight.arrAirport.country || '';
-    if (!isStandby) {
+    if (!isSpecialDuty) {
       mainDestAirport = firstFlight.arrAirport;
       mainDestArrUtc = firstFlight.arrUtc || null;
     }
   }
   if (!mainCity) mainCity = firstFlight.to;
 
-  const shortCity = isStandby ? '대기' : getShortCityName(mainCity, firstFlight.to);
+  const shortCity = isSpecialDuty ? skdInfo.code : getShortCityName(mainCity, firstFlight.to);
 
   const depKstShortLabel = formatKoreanMonthDayWeekday(startUtc, KOREA_TZ);
   const endKstShortLabel = endUtc ? formatKoreanMonthDayWeekday(endUtc, KOREA_TZ) : '';
@@ -239,8 +244,8 @@ function buildJourneyObject(flights) {
     : `${depKstShortLabel} ~ ${endKstShortLabel} · ${durationLabel}`;
 
   const startCity = firstFlight.depAirport ? firstFlight.depAirport.city.split('/')[0] : firstFlight.from;
-  const mainRouteTitle = isStandby
-    ? `${startCity} 공항 대기 (STBY)`
+  const mainRouteTitle = isSpecialDuty
+    ? `${skdInfo.label} (${skdInfo.code})`
     : (departsKorea && arrivesKorea && flights.length > 1)
       ? `${startCity} ↔ ${mainCity}${mainCountry ? ` (${mainCountry})` : ''}`
       : `${startCity} ➔ ${mainCity}${mainCountry ? ` (${mainCountry})` : ''}`;
@@ -267,6 +272,9 @@ function buildJourneyObject(flights) {
     durationLabel,
     diffDays,
     isStandby,
+    isSpecialDuty,
+    skdInfo,
+    skdCategory,
     isSameDay: startKstDate === endKstDate,
     allSpannedKstDates,
     depKstShortLabel,
@@ -301,10 +309,14 @@ export function getCurrentOrNextJourney(nowUtc = new Date()) {
   }
 
   const nowTs = nowUtc.getTime();
+  // Prefer actual flight journeys over non-flight exception codes (Days Off, Vacation, etc.)
+  const flightJourneys = journeys.filter(j => !j.isSpecialDuty);
+  const candidateJourneys = flightJourneys.length > 0 ? flightJourneys : journeys;
+
   const findNextRealDest = (fromIndex) => {
-    for (let k = fromIndex; k < journeys.length; k++) {
-      const candidate = journeys[k];
-      if (!candidate.isStandby && candidate.mainDestAirport && candidate.startUtc.getTime() >= nowTs) {
+    for (let k = fromIndex; k < candidateJourneys.length; k++) {
+      const candidate = candidateJourneys[k];
+      if (!candidate.isSpecialDuty && candidate.mainDestAirport && candidate.startUtc.getTime() >= nowTs) {
         return {
           airport: candidate.mainDestAirport,
           city: candidate.mainCity,
@@ -316,13 +328,13 @@ export function getCurrentOrNextJourney(nowUtc = new Date()) {
   };
 
   // Check if currently inside any journey
-  for (let i = 0; i < journeys.length; i++) {
-    const j = journeys[i];
+  for (let i = 0; i < candidateJourneys.length; i++) {
+    const j = candidateJourneys[i];
     const startTs = j.startUtc.getTime();
     const endTs = j.endUtc ? j.endUtc.getTime() : Infinity;
 
     if (nowTs >= startTs && nowTs <= endTs) {
-      const fallbackDest = j.isStandby ? findNextRealDest(i + 1) : null;
+      const fallbackDest = j.isSpecialDuty ? findNextRealDest(i + 1) : null;
       return {
         type: 'CURRENT_JOURNEY',
         label: 'CURRENT JOURNEY',
@@ -337,11 +349,11 @@ export function getCurrentOrNextJourney(nowUtc = new Date()) {
   }
 
   // If not currently inside a journey, find the next upcoming journey
-  for (let i = 0; i < journeys.length; i++) {
-    const j = journeys[i];
+  for (let i = 0; i < candidateJourneys.length; i++) {
+    const j = candidateJourneys[i];
     const startTs = j.startUtc.getTime();
     if (startTs > nowTs) {
-      const fallbackDest = j.isStandby ? findNextRealDest(i + 1) : null;
+      const fallbackDest = j.isSpecialDuty ? findNextRealDest(i + 1) : null;
       return {
         type: 'NEXT_JOURNEY',
         label: 'NEXT JOURNEY',

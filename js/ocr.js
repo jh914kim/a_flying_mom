@@ -37,6 +37,7 @@
 
 import { getAirport } from './airports.js';
 import { parseFlightTime } from './timezone.js';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=13';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CONSTANTS & PATHS (Relative to import.meta.url for subpath deployment)
@@ -1349,9 +1350,10 @@ function classifyTableRow(rowCells) {
     return 'HEADER';
   }
 
-  // User requirement: When FLIGHT contains "STBY" (e.g. "STBY확인요망", "STBY", "STANDBY"), reflect as STBY in schedule
-  if (/STBY|STANDBY/i.test(flightTxt)) {
-    return 'STBY';
+  // Recognize STBY and all KE/OZ SKD exception codes (Days Off, Stand-by, Vacation, Sick Leave, Duty, Cancel, Violation)
+  const skdInfo = getSkdCodeInfo(flightTxt);
+  if (skdInfo) {
+    return 'SKD_CODE';
   }
 
   const hasSectorOrTime = Boolean(sectorTxt || stdTxt || staTxt);
@@ -1630,14 +1632,15 @@ export async function recognizeSchedulePhoto(file, targetYearMonth, onProgress) 
     }
 
     const fltTxt = (rowArr[COL_FLIGHT].text || '').trim();
-    const isSTBY = /STBY|STANDBY/i.test(fltTxt);
-    if (isSTBY) {
-      rowArr[COL_FLIGHT].text = 'STBY';
+    const skdInfo = getSkdCodeInfo(fltTxt);
+    const isSkdCode = Boolean(skdInfo);
+    if (isSkdCode) {
+      rowArr[COL_FLIGHT].text = skdInfo.code;
     }
 
     const isClearlyNonFlight =
       !meta.hasRightSideData &&
-      !isSTBY &&
+      !isSkdCode &&
       (
         !fltTxt ||
         NON_FLIGHT_PATTERNS.some(rx => rx.test(fltTxt)) ||
@@ -1707,15 +1710,17 @@ export async function recognizeSchedulePhoto(file, targetYearMonth, onProgress) 
     const staCell = rowCells[COL_STA];
 
     const rawFlightText = (fltCell?.text || '').trim().toUpperCase().replace(/\s+/g, '');
-    const isSTBY = rowType === 'STBY' || /STBY|STANDBY/i.test(rawFlightText);
-    const flightNumber = isSTBY ? 'STBY' : rawFlightText.replace(/[^A-Z0-9]/g, '');
+    const skdInfo = getSkdCodeInfo(fltCell?.text || rawFlightText);
+    const isSkdCode = rowType === 'SKD_CODE' || Boolean(skdInfo);
+    const flightNumber = skdInfo ? skdInfo.code : rawFlightText.replace(/[^A-Z0-9]/g, '');
 
     const sectorParsed = parseSectorColumnText(secCell?.text || '');
     let fromCode = sectorParsed.from;
     let toCode = sectorParsed.to;
-    if (isSTBY) {
-      if (!fromCode) fromCode = 'ICN';
-      if (!toCode) toCode = fromCode;
+    if (isSkdCode) {
+      const defaultBase = skdInfo?.defaultBase || 'ICN';
+      if (!fromCode || !getAirport(fromCode)) fromCode = defaultBase;
+      if (!toCode || !getAirport(toCode)) toCode = fromCode;
     }
 
     const stdParsed = parseStdStaColumnText(stdCell?.text || '', yearNum, monthNum);
@@ -1723,19 +1728,19 @@ export async function recognizeSchedulePhoto(file, targetYearMonth, onProgress) 
 
     let depIso = stdParsed.iso;
     let arrIso = staParsed.iso;
-    if (isSTBY) {
+    if (isSkdCode) {
       const dayNum = rowDay;
       const dayStr = String(dayNum).padStart(2, '0');
       const monthStr = String(monthNum).padStart(2, '0');
-      depIso = `${yearNum}-${monthStr}-${dayStr}T09:00`;
-      arrIso = `${yearNum}-${monthStr}-${dayStr}T18:00`;
+      if (!stdParsed.valid) depIso = `${yearNum}-${monthStr}-${dayStr}T00:00`;
+      if (!staParsed.valid) arrIso = `${yearNum}-${monthStr}-${dayStr}T23:59`;
     }
 
     // Validate chronological order & timezone (Guide 5/6)
     // Check both local airport timezone and Korea timezone (since transpacific flights like ICN->SFO
     // can arrive earlier in local clock time on the same date, e.g., 01 21:00 KST -> 01 15:30 PDT).
     let timeOrderInvalid = false;
-    if (!isSTBY && stdParsed.valid && staParsed.valid && sectorParsed.fromValid && sectorParsed.toValid) {
+    if (!isSkdCode && stdParsed.valid && staParsed.valid && sectorParsed.fromValid && sectorParsed.toValid) {
       const depLocal = parseFlightTime(stdParsed.iso, sectorParsed.from, 'local');
       const arrLocal = parseFlightTime(staParsed.iso, sectorParsed.to, 'local');
       const depKorea = parseFlightTime(stdParsed.iso, sectorParsed.from, 'korea');
@@ -1754,35 +1759,35 @@ export async function recognizeSchedulePhoto(file, targetYearMonth, onProgress) 
     }
 
     // Guide 6/6: Flag uncertainties (< 0.95 score, candidate disagreement, airport validation failure, missing date/time)
-    const uncertainNumber = isSTBY ? false : (
+    const uncertainNumber = isSkdCode ? false : (
       !flightNumber ||
       !/^([A-Z]{2})?\d{3,4}[A-Z]?$/.test(flightNumber) ||
       fltCell.avgScore < SCORE_THRESHOLD ||
       fltCell.candidateDisagreement
     );
 
-    const uncertainFrom = isSTBY ? false : (
+    const uncertainFrom = isSkdCode ? false : (
       !sectorParsed.from ||
       !sectorParsed.fromValid ||
       secCell.avgScore < SCORE_THRESHOLD ||
       secCell.candidateDisagreement
     );
 
-    const uncertainTo = isSTBY ? false : (
+    const uncertainTo = isSkdCode ? false : (
       !sectorParsed.to ||
       !sectorParsed.toValid ||
       secCell.avgScore < SCORE_THRESHOLD ||
       secCell.candidateDisagreement
     );
 
-    const uncertainDep = isSTBY ? false : (
+    const uncertainDep = isSkdCode ? false : (
       !stdParsed.valid ||
       stdCell.avgScore < SCORE_THRESHOLD ||
       stdCell.candidateDisagreement ||
       timeOrderInvalid
     );
 
-    const uncertainArr = isSTBY ? false : (
+    const uncertainArr = isSkdCode ? false : (
       !staParsed.valid ||
       staCell.avgScore < SCORE_THRESHOLD ||
       staCell.candidateDisagreement ||
@@ -1839,7 +1844,7 @@ export async function recognizeSchedulePhoto(file, targetYearMonth, onProgress) 
   // Post-validation: STBY cannot overlap with active flight duty dates
   const flightActiveDates = new Set();
   for (const f of flights) {
-    if (f.number !== 'STBY') {
+    if (!isSkdExceptionCode(f.number)) {
       if (f.departure) flightActiveDates.add(f.departure.slice(0, 10));
       if (f.arrival) flightActiveDates.add(f.arrival.slice(0, 10));
     }
@@ -1950,18 +1955,22 @@ export function parseScheduleText(rawText, targetYearMonth) {
   for (const line of lines) {
     if (/^(DATE|FLIGHT|SHOWUP|SECTOR|STD|STA|날짜|편명)/i.test(line)) continue;
 
-    // Support STBY lines (e.g. "11/15 STBY확인요망" or "STBY")
-    if (/STBY|STANDBY/i.test(line)) {
+    // Support STBY and all KE/OZ SKD exception codes (e.g. "11/15 STBY확인요망", "12/03 IA", "12/05 YVC", "12/07 ATDO")
+    const skdInfo = getSkdCodeInfo(line);
+    if (skdInfo) {
       const dateMatch = line.match(/\b(?:(0?[1-9]|1[0-2])\s*[\/\-]\s*)?(0?[1-9]|[12]\d|3[01])\b/);
       const day = dateMatch ? parseInt(dateMatch[2] || dateMatch[1], 10) : 1;
       const dayStr = String(day).padStart(2, '0');
       const monthStr = String(month).padStart(2, '0');
+      const timeMatches = [...line.matchAll(/\b([01]\d|2[0-3]):([0-5]\d)\b/g)];
+      const depTime = timeMatches[0] ? `${timeMatches[0][1]}:${timeMatches[0][2]}` : '00:00';
+      const arrTime = timeMatches[1] ? `${timeMatches[1][1]}:${timeMatches[1][2]}` : '23:59';
       flights.push({
-        number: 'STBY',
-        from: 'ICN',
-        to: 'ICN',
-        departure: `${year}-${monthStr}-${dayStr}T09:00`,
-        arrival: `${year}-${monthStr}-${dayStr}T18:00`,
+        number: skdInfo.code,
+        from: skdInfo.defaultBase || 'ICN',
+        to: skdInfo.defaultBase || 'ICN',
+        departure: `${year}-${monthStr}-${dayStr}T${depTime}`,
+        arrival: `${year}-${monthStr}-${dayStr}T${arrTime}`,
         isUncertain: {
           number: false,
           from: false,
@@ -2265,12 +2274,17 @@ async function kalRecognizeLines(session, dict, items) {
 
 // ── Parsing ──────────────────────────────────────────────────────────────────
 
-/** Line 1: "KE 114Z" | "T_DO" | "T_NDUTY" | "LO" | "ADO" | "ATDO" | "STBY" | "T_STBY" ... */
+/** Line 1: "KE 114Z" | "T_DO" | "T_NDUTY" | "LO" | "ADO" | "ATDO" | "STBY" | "T_STBY" | "IA" | "SA" | "YVC" ... */
 function parseKalCode(text) {
   const norm = (text || '').toUpperCase().replace(/[^A-Z0-9_]/g, '');
   if (!norm) return { kind: 'EMPTY' };
-  if (/STBY|STANDBY|STBI/.test(norm)) return { kind: 'STBY' };
-  if (/NDUTY|ADO|ATDO|T_?DO|^DO$|^LO$/.test(norm)) return { kind: 'OTHER', code: norm };
+  if (/NDUTY|^LO$/.test(norm)) return { kind: 'OTHER', code: norm };
+
+  const skdInfo = getSkdCodeInfo(norm);
+  if (skdInfo) {
+    return { kind: 'SKD_CODE', code: skdInfo.code, info: skdInfo };
+  }
+
   const m = norm.match(/^([A-Z0-9]{2})([0-9OIL]{2,4})([A-Z]?)$/);
   if (m && /^(?:[A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])$/.test(m[1])) {
     const digits = m[2].replace(/O/g, '0').replace(/[IL]/g, '1');
@@ -2786,8 +2800,8 @@ async function recognizeKalPdfCalendarGrid(file, canvas, imageData, grid, target
         bgG = Math.round(bgG / Math.max(1, bgCnt));
         bgB = Math.round(bgB / Math.max(1, bgCnt));
 
-        // Fast color skip: Olive-green (ADO/ATDO) has G - B > 60; Sky-blue (LO) has R > 65 and B - R > 45
-        if (bgG - bgB > 60) continue;
+        // Fast color skip only for Sky-blue layover bars (LO: R > 65 and B - R > 45).
+        // Do NOT skip olive-green or other colored bars so ADO/ATDO/YVC/IA/SA/OFC etc. are all recognized!
         if (bgR > 65 && bgB - bgR > 45) continue;
 
         // Render bar as dark text on white background based on distance from (bgR, bgG, bgB)
@@ -2852,12 +2866,12 @@ async function recognizeKalPdfCalendarGrid(file, canvas, imageData, grid, target
     duties[it.dutyIdx].codeText = res1[k];
   });
 
-  // 4. Stage 2 OCR: Info box lines ONLY for FLIGHT and STBY duties
+  // 4. Stage 2 OCR: Info box lines ONLY for FLIGHT and SKD_CODE duties
   const stage2Items = [];
   duties.forEach((d, dutyIdx) => {
     const code = parseKalCode(d.codeText);
     d.parsedCode = code;
-    if (code.kind !== 'FLIGHT' && code.kind !== 'STBY') return;
+    if (code.kind !== 'FLIGHT' && code.kind !== 'SKD_CODE') return;
 
     const iw = Math.max(1, d.ix2 - d.ix1);
     const ibands = [];
@@ -2928,19 +2942,21 @@ async function recognizeKalPdfCalendarGrid(file, canvas, imageData, grid, target
   };
 
   for (const d of duties) {
-    if (d.parsedCode.kind !== 'FLIGHT' && d.parsedCode.kind !== 'STBY') continue;
+    if (d.parsedCode.kind !== 'FLIGHT' && d.parsedCode.kind !== 'SKD_CODE') continue;
     const line2Text = (d.infoLines || []).sort((a, b) => a.order - b.order).map(x => x.text).join(' ');
     const sector = parseKalSector(line2Text);
     const iso = kalIsoDate(yearNum, monthNum, d.dayNum);
 
-    if (d.parsedCode.kind === 'STBY') {
+    if (d.parsedCode.kind === 'SKD_CODE') {
+      const skd = d.parsedCode.info;
+      const baseCode = (sector.from && getAirport(sector.from)) ? sector.from : (skd.defaultBase || 'ICN');
       flights.push({
-        number: 'STBY',
-        from: (sector.from && getAirport(sector.from)) ? sector.from : 'ICN',
-        to: (sector.from && getAirport(sector.from)) ? sector.from : 'ICN',
+        number: skd.code,
+        from: baseCode,
+        to: baseCode,
         departure: `${iso}T${sector.dep || '00:00'}`,
         arrival: `${iso}T${sector.arr || '23:59'}`,
-        isUncertain: { number: false, from: false, to: false, departure: !sector.dep, arrival: !sector.arr }
+        isUncertain: { number: false, from: false, to: false, departure: false, arrival: false }
       });
       continue;
     }
@@ -3101,16 +3117,18 @@ export async function recognizeKoreanAirNewPhoto(file, targetYearMonth, onProgre
         }
       }
     }
-    // text lines: 1-line cards (ADO / ATDO) have no sector/time line and can be skipped immediately
+    // text lines: include 1-line cards (ADO / ATDO / YVC / RF / UFS / etc.) as well as 2-line cards
     const lines = kalFindBands(imageData, tx1, c.y1 + 4, tx2, c.y2 - 4, c.bg, 90, minBandH);
-    if (lines.length < 2) return;
+    if (lines.length < 1) return;
 
     const box1 = kalTightBox(imageData, tx1, lines[0].y1 - 2, tx2, lines[0].y2 + 2, c.bg, 90, pad);
     const t1 = box1 && kalBuildLineTensor(canvas, box1);
     if (t1) stage1Items.push({ ...t1, cardIdx: i, kind: 'line1' });
 
-    const box2 = kalTightBox(imageData, tx1, lines[1].y1 - 2, tx2, lines[1].y2 + 2, c.bg, 90, pad);
-    if (box2) rowMeta[i].line2Box = box2;
+    if (lines.length >= 2) {
+      const box2 = kalTightBox(imageData, tx1, lines[1].y1 - 2, tx2, lines[1].y2 + 2, c.bg, 90, pad);
+      if (box2) rowMeta[i].line2Box = box2;
+    }
   });
 
   // ── (c) Stage 1 Recognition: narrow items (day numbers & flight/duty codes) sorted by width
@@ -3128,11 +3146,11 @@ export async function recognizeKoreanAirNewPhoto(file, targetYearMonth, onProgre
     await notify(ratio, `날짜·편명 분석 중 (${Math.min(100, Math.round(((s + STEP1) / Math.max(1, stage1Items.length)) * 100))}%)...`);
   }
 
-  // Stage 2 Recognition: sector & time line ONLY for actual FLIGHT or STBY cards (skips LO / T_DO)
+  // Stage 2 Recognition: sector & time line ONLY for actual FLIGHT or SKD_CODE cards with line2Box
   const stage2Items = [];
   rowMeta.forEach((m, i) => {
     const code = parseKalCode(m.line1);
-    if ((code.kind === 'FLIGHT' || code.kind === 'STBY') && m.line2Box) {
+    if ((code.kind === 'FLIGHT' || code.kind === 'SKD_CODE') && m.line2Box) {
       const t2 = kalBuildLineTensor(canvas, m.line2Box);
       if (t2) stage2Items.push({ ...t2, cardIdx: i });
     }
@@ -3216,16 +3234,18 @@ export async function recognizeKoreanAirNewPhoto(file, targetYearMonth, onProgre
     const from = repairCode(p.sector.from);
     const to = repairCode(p.sector.to || p.sector.from);
 
-    if (p.code.kind === 'STBY') {
+    if (p.code.kind === 'SKD_CODE') {
+      const skd = p.code.info;
       const dep = p.sector.dep || '00:00';
       const arr = p.sector.arr || '23:59';
+      const baseCode = (from.valid && from.code) ? from.code : (skd.defaultBase || 'ICN');
       flights.push({
-        number: 'STBY',
-        from: from.code || 'ICN',
-        to: from.code || 'ICN',
+        number: skd.code,
+        from: baseCode,
+        to: baseCode,
         departure: `${iso}T${dep}`,
         arrival: `${iso}T${arr}`,
-        isUncertain: { number: false, from: !from.valid || from.repaired, to: false, departure: !p.sector.dep, arrival: !p.sector.arr }
+        isUncertain: { number: false, from: false, to: false, departure: false, arrival: false }
       });
       return;
     }

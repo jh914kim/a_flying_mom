@@ -11,10 +11,11 @@ import {
   deleteMonthSchedule,
   getMonthSchedule,
   validateMonthSchedule
-} from './storage.js';
+} from './storage.js?v=13';
 import { searchAirports, getAirport, KOREA_BASES } from './airports.js';
-import { recognizeSchedulePhoto, recognizeKoreanAirNewPhoto, getSampleSchedule } from './ocr.js?v=11';
-import { refreshAllViews } from './app.js?v=11';
+import { recognizeSchedulePhoto, recognizeKoreanAirNewPhoto, getSampleSchedule } from './ocr.js?v=13';
+import { refreshAllViews } from './app.js?v=13';
+import { getSkdCodeInfo, isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=13';
 
 let currentEditingMonth = ''; // 'YYYY-MM'
 let flightRows = []; // [{ number, from, to, departure, arrival, isUncertain }]
@@ -161,13 +162,16 @@ function createFlightRowElement(row, idx) {
     !row.departure ||
     !row.arrival;
 
+  const skdInfo = getSkdCodeInfo(row.number);
+  const rowTypeLabel = skdInfo ? `${skdInfo.shortLabel}(${skdInfo.code})` : '비행';
+
   card.className = `mgmt-row-card${hasMissingOrInvalid ? ' row-error' : ''}`;
   card.id = `flight-row-${idx}`;
 
   card.innerHTML = `
     <div class="mgmt-row-header">
       <div class="mgmt-row-header-left">
-        <span class="row-num-badge">${idx + 1}번 ${row.number === 'STBY' ? '대기(STBY)' : '비행'}</span>
+        <span class="row-num-badge">${idx + 1}번 ${rowTypeLabel}</span>
         <div class="mgmt-flt-num-inline">
           <label for="flt-num-${idx}">편명</label>
           <input type="text" id="flt-num-${idx}" class="form-input form-input-compact ${unc.number ? 'highlight-uncertain' : ''} ${!row.number ? 'field-error' : ''}" 
@@ -377,7 +381,7 @@ function validateAndHighlightErrors() {
       return false;
     }
 
-    if (row.from.trim().toUpperCase() === row.to.trim().toUpperCase() && row.number.trim().toUpperCase() !== 'STBY') {
+    if (row.from.trim().toUpperCase() === row.to.trim().toUpperCase() && !isSkdExceptionCode(row.number)) {
       markError(`flt-to-${i}`, '출발 공항과 도착 공항이 동일합니다.');
       return false;
     }
@@ -394,19 +398,19 @@ function validateAndHighlightErrors() {
     }
   }
 
-  // Validate STBY does not conflict with active flight schedules
+  // Validate standby duties do not conflict with active flight schedules
   for (let i = 0; i < flightRows.length; i++) {
     const row = flightRows[i];
-    if (row.number.trim().toUpperCase() === 'STBY') {
+    if (isStandbySkdCode(row.number)) {
       const stbyDate = (row.departure || '').slice(0, 10);
       for (let j = 0; j < flightRows.length; j++) {
         if (i === j) continue;
         const other = flightRows[j];
-        if (other.number.trim().toUpperCase() === 'STBY') continue;
+        if (isSkdExceptionCode(other.number)) continue;
         const otherDepDate = (other.departure || '').slice(0, 10);
         const otherArrDate = (other.arrival || '').slice(0, 10);
         if (stbyDate && (stbyDate === otherDepDate || stbyDate === otherArrDate)) {
-          markError(`flt-dep-${i}`, `대기(STBY) 일정이 ${other.number} 비행(${otherDepDate})과 같은 날짜에 겹칩니다.`);
+          markError(`flt-dep-${i}`, `대기(${row.number}) 일정이 ${other.number} 비행(${otherDepDate})과 같은 날짜에 겹칩니다.`);
           return false;
         }
       }

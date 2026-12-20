@@ -5,7 +5,8 @@
 
 import { getAirport, isKoreaBase, GWACHEON_BASE, getHomeBase, calculateCommuteMinutes } from './airports.js';
 import { parseFlightTime } from './timezone.js';
-import { getAllSavedSchedules, getMonthSchedule } from './storage.js';
+import { getAllSavedSchedules, getMonthSchedule } from './storage.js?v=13';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=13';
 
 export const STATUS_TYPES = {
   UNKNOWN: 'UNKNOWN',
@@ -111,9 +112,13 @@ export function determineCurrentStatus(nowUtc = new Date()) {
   const currentMonthSchedule = getMonthSchedule(currentMonthStr);
   const hasCurrentMonthFlights = currentMonthSchedule && Array.isArray(currentMonthSchedule.flights) && currentMonthSchedule.flights.length > 0;
 
+  // Separate real flights from non-flight SKD exception codes (STBY, IA/SA, ATDO, YVC, OFC, etc.)
+  const flightTimeline = timeline.filter(f => !isSkdExceptionCode(f.number));
+  const specialTimeline = timeline.filter(f => isSkdExceptionCode(f.number));
+
   // 2. Find if currently in flight
-  for (let i = 0; i < timeline.length; i++) {
-    const f = timeline[i];
+  for (let i = 0; i < flightTimeline.length; i++) {
+    const f = flightTimeline[i];
     const depTs = f.depUtc.getTime();
     const arrTs = f.arrUtc.getTime();
 
@@ -180,7 +185,7 @@ export function determineCurrentStatus(nowUtc = new Date()) {
         coords: [planePoint.lat, planePoint.lng],
         heading,
         flight: f,
-        nextFlight: timeline[i + 1] || null,
+        nextFlight: flightTimeline[i + 1] || null,
         progress,
         remainingMs,
         remainingFormatted,
@@ -194,8 +199,8 @@ export function determineCurrentStatus(nowUtc = new Date()) {
   let prevFlight = null;
   let nextFlight = null;
 
-  for (let i = 0; i < timeline.length; i++) {
-    const f = timeline[i];
+  for (let i = 0; i < flightTimeline.length; i++) {
+    const f = flightTimeline[i];
     if (f.arrUtc.getTime() < nowTs) {
       prevFlight = f;
     } else if (f.depUtc.getTime() > nowTs && !nextFlight) {
@@ -426,17 +431,24 @@ export function determineCurrentStatus(nowUtc = new Date()) {
     };
   }
 
-  // 5. If has schedule in current month and at home base
+  // 5. If has schedule in current month and at home base (check if any SKD exception code is active today)
+  const activeSpecial = specialTimeline.find(f => nowTs >= f.depUtc.getTime() && nowTs <= f.arrUtc.getTime()) || null;
+  const activeSpecialInfo = activeSpecial ? getSkdCodeInfo(activeSpecial.number) : null;
   const nextDepCity = nextFlight && nextFlight.depAirport ? nextFlight.depAirport.city.split('/')[0] : (nextFlight ? nextFlight.from : '');
   const nextCity = nextFlight && nextFlight.arrAirport ? nextFlight.arrAirport.city.split('/')[0] : (nextFlight ? nextFlight.to : '');
+  const nextDesc = nextFlight ? `다음 비행: ${nextFlight.number} · ${nextDepCity} → ${nextCity || nextFlight.to}` : '현재 예정된 비행 일정이 없어요.';
+  const homeDesc = activeSpecialInfo
+    ? `오늘 일정: ${activeSpecialInfo.label} (${activeSpecialInfo.code})${nextFlight ? ` · ${nextDesc}` : ''}`
+    : nextDesc;
+
   return {
     status: STATUS_TYPES.HOME,
-    badgeText: '우리 집 (한국)',
+    badgeText: activeSpecialInfo ? `${activeSpecialInfo.shortLabel} (${activeSpecialInfo.code})` : '우리 집 (한국)',
     badgeType: 'home',
     cityHighlight: '우리 집',
     destCityName: '우리 집 (과천)',
     title: '엄마는 우리 집에 있어요',
-    description: nextFlight ? `다음 비행: ${nextFlight.number} · ${nextDepCity} → ${nextCity || nextFlight.to}` : '현재 예정된 비행 일정이 없어요.',
+    description: homeDesc,
     locationName: '과천 (집)',
     airport: GWACHEON_BASE,
     weatherAirport: GWACHEON_BASE,

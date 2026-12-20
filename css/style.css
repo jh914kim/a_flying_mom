@@ -2959,6 +2959,12 @@ html[data-theme="kimcrew"] .map-airplane-pct {
 .cal-label-arrival,
 .cal-label-return,
 .cal-label-standby,
+.cal-label-off,
+.cal-label-vacation,
+.cal-label-sick,
+.cal-label-duty,
+.cal-label-cancel,
+.cal-label-violation,
 .cal-label-stay {
   font-size: 0.62rem;
   font-weight: 700;
@@ -2985,6 +2991,30 @@ html[data-theme="kimcrew"] .map-airplane-pct {
 
 .cal-label-standby {
   color: #d97706;
+}
+
+.cal-label-off {
+  color: #64748b;
+}
+
+.cal-label-vacation {
+  color: #059669;
+}
+
+.cal-label-sick {
+  color: #dc2626;
+}
+
+.cal-label-duty {
+  color: #7c3aed;
+}
+
+.cal-label-cancel {
+  color: #e11d48;
+}
+
+.cal-label-violation {
+  color: #b45309;
 }
 
 .cal-label-stay {
@@ -3593,6 +3623,46 @@ html[data-theme="kimcrew"] .map-airplane-pct {
   border-left: 4px solid #d97706;
   padding-left: 14px;
 }
+
+.journey-schedule-card.journey-color-off {
+  border-left: 4px solid #94a3b8;
+  padding-left: 14px;
+}
+
+.journey-schedule-card.journey-color-vacation {
+  border-left: 4px solid #10b981;
+  padding-left: 14px;
+}
+
+.journey-schedule-card.journey-color-sick {
+  border-left: 4px solid #ef4444;
+  padding-left: 14px;
+}
+
+.journey-schedule-card.journey-color-duty {
+  border-left: 4px solid #8b5cf6;
+  padding-left: 14px;
+}
+
+.journey-schedule-card.journey-color-cancel,
+.journey-schedule-card.journey-color-violation {
+  border-left: 4px solid #f43f5e;
+  padding-left: 14px;
+}
+
+.jsc-badge-off { background: #f1f5f9; color: #475569; }
+.jsc-badge-vacation { background: #ecfdf5; color: #047857; }
+.jsc-badge-sick { background: #fef2f2; color: #b91c1c; }
+.jsc-badge-duty { background: #f5f3ff; color: #6d28d9; }
+.jsc-badge-cancel,
+.jsc-badge-violation { background: #fff1f2; color: #be123c; }
+
+.jsc-leg-tag.off { background: #f1f5f9; color: #475569; }
+.jsc-leg-tag.vacation { background: #ecfdf5; color: #047857; }
+.jsc-leg-tag.sick { background: #fef2f2; color: #b91c1c; }
+.jsc-leg-tag.duty { background: #f5f3ff; color: #6d28d9; }
+.jsc-leg-tag.cancel,
+.jsc-leg-tag.violation { background: #fff1f2; color: #be123c; }
 
 .show-more-box {
   text-align: center;

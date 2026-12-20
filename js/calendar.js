@@ -17,11 +17,12 @@
  *     Footer meta: "출발·도착 현지 시각 · 도착 10월 21일 (수)"
  */
 
-import { getMonthSchedule } from './storage.js';
+import { getMonthSchedule } from './storage.js?v=13';
 import { getAirport, isKoreaBase } from './airports.js';
 import { formatInTz, getWeekdayInTz, parseFlightTime, parseLocalToUTC, formatKoreanMonthDayWeekday } from './timezone.js';
-import { getSortedFlightTimeline } from './location-engine.js';
-import { extractJourneys, getJourneysForMonth, getShortCityName } from './journey.js';
+import { getSortedFlightTimeline } from './location-engine.js?v=13';
+import { extractJourneys, getJourneysForMonth, getShortCityName } from './journey.js?v=13';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=13';
 
 const KOREA_TZ = 'Asia/Seoul';
 const LIST_COLLAPSED_LIMIT = 5;
@@ -150,7 +151,7 @@ function checkOverseasStayAtNoonKST(dayStr, monthFlights) {
 
   // 1. If in-flight right at 12:00 noon KST:
   for (const f of sourceList) {
-    if (f.number === 'STBY') continue;
+    if (isSkdExceptionCode(f.number)) continue;
     const depTs = f.depUtc.getTime();
     const arrTs = f.arrUtc.getTime();
     if (noonTs >= depTs && noonTs <= arrTs) {
@@ -166,6 +167,7 @@ function checkOverseasStayAtNoonKST(dayStr, monthFlights) {
   let nextFlight = null;
 
   for (const f of sourceList) {
+    if (isSkdExceptionCode(f.number)) continue;
     if (f.arrUtc.getTime() < noonTs) {
       prevFlight = f;
     } else if (f.depUtc.getTime() > noonTs && !nextFlight) {
@@ -237,7 +239,7 @@ function computeMonthDaysMeta(yearMonth, monthFlights, hasMonthSchedule) {
         }
       }
 
-      if (f.number !== 'STBY' && arrDay !== depDay && metaMap.has(arrDay)) {
+      if (!isSkdExceptionCode(f.number) && arrDay !== depDay && metaMap.has(arrDay)) {
         const m = metaMap.get(arrDay);
         m.flightsArrivingOvernight.push(f);
         if (!m.allDayFlights.some(existing => existing._id === f._id)) {
@@ -253,13 +255,17 @@ function computeMonthDaysMeta(yearMonth, monthFlights, hasMonthSchedule) {
     for (const dStr of j.allSpannedKstDates) {
       if (metaMap.has(dStr)) {
         const meta = metaMap.get(dStr);
+        // Do not overwrite an actual flight journey on the same day with a non-flight exception code
+        if (j.isSpecialDuty && meta.journey && !meta.journey.isSpecialDuty) continue;
+
         meta.journey = j;
         meta.isJourneyDay = true;
         meta.colorClass = j.colorClass;
         meta.colorIndex = j.colorIndex;
 
-        if (j.isStandby) {
-          meta.isStandby = true;
+        if (j.isSpecialDuty) {
+          meta.isStandby = j.isStandby;
+          meta.isSpecialDuty = true;
         } else if (j.isSameDay) {
           meta.isJourneySameDay = true;
           meta.isJourneyStart = true;
@@ -314,12 +320,13 @@ function buildDayFlightLabels(meta) {
 
   if (meta.journey) {
     const j = meta.journey;
-    if (j.isStandby) {
+    if (j.isSpecialDuty && j.skdInfo) {
+      const cat = (j.skdCategory || 'STANDBY').toLowerCase();
       badges.push({
-        type: 'standby',
-        text: '⏰ STBY',
-        title: '비행 대기 일정 (스탠바이)',
-        fullCodes: ['STBY']
+        type: cat,
+        text: `${j.skdInfo.icon} ${j.skdInfo.code}`,
+        title: `${j.skdInfo.label} (${j.skdInfo.code})`,
+        fullCodes: [j.skdInfo.code]
       });
       return badges;
     }
@@ -368,8 +375,8 @@ function buildDayFlightLabels(meta) {
   }
 
   // Fallback for standalone flights without a journey mapping
-  const regularFlights = meta.allDayFlights.filter(f => f.number !== 'STBY');
-  const standbyFlights = meta.allDayFlights.filter(f => f.number === 'STBY');
+  const regularFlights = meta.allDayFlights.filter(f => !isSkdExceptionCode(f.number));
+  const specialFlights = meta.allDayFlights.filter(f => isSkdExceptionCode(f.number));
 
   if (regularFlights.length > 0) {
     const uniqueCodes = [];
@@ -395,11 +402,12 @@ function buildDayFlightLabels(meta) {
     });
   }
 
-  if (standbyFlights.length > 0) {
+  if (specialFlights.length > 0) {
+    const skd = getSkdCodeInfo(specialFlights[0].number);
     badges.push({
-      type: 'standby',
-      text: '⏰ STBY',
-      fullCodes: ['STBY']
+      type: skd ? skd.category.toLowerCase() : 'standby',
+      text: skd ? `${skd.icon} ${skd.code}` : '⏰ STBY',
+      fullCodes: [skd ? skd.code : 'STBY']
     });
   }
 
@@ -735,8 +743,9 @@ function createJourneyScheduleCard(journey, focusedDateStr = null) {
   const endTs = journey.endUtc ? journey.endUtc.getTime() : Infinity;
 
   let statusBadgeHtml = '';
-  if (journey.isStandby) {
-    statusBadgeHtml = '<span class="jsc-badge jsc-badge-standby">⏰ STBY (대기)</span>';
+  if (journey.isSpecialDuty && journey.skdInfo) {
+    const cat = (journey.skdCategory || 'STANDBY').toLowerCase();
+    statusBadgeHtml = `<span class="jsc-badge jsc-badge-${cat}">${journey.skdInfo.icon} ${journey.skdInfo.code} (${journey.skdInfo.shortLabel})</span>`;
   } else if (nowTs >= startTs && nowTs <= endTs) {
     statusBadgeHtml = '<span class="jsc-badge jsc-badge-active"><span class="jsc-badge-dot">●</span> 진행 중</span>';
     card.classList.add('is-journey-active');
@@ -747,28 +756,32 @@ function createJourneyScheduleCard(journey, focusedDateStr = null) {
     card.classList.add('is-journey-completed');
   }
 
-  if (journey.isStandby) {
+  if (journey.isSpecialDuty && journey.skdInfo) {
     const f = journey.flights[0];
+    const skd = journey.skdInfo;
+    const cat = (journey.skdCategory || 'STANDBY').toLowerCase();
+    const isAllDay = f.depLocalTime === '00:00' && f.arrLocalTime === '23:59';
+    const timeText = isAllDay ? '종일 일정' : `${f.from} ${f.depLocalTime} ~ ${f.arrLocalTime}`;
     card.innerHTML = `
       <div class="jsc-header">
         <div class="jsc-meta">
           <span class="jsc-date-text">📅 ${journey.depKstShortLabel}</span>
-          <span class="jsc-duration-badge">대기 근무</span>
+          <span class="jsc-duration-badge">${skd.shortLabel}</span>
         </div>
         ${statusBadgeHtml}
       </div>
       <div class="jsc-main-route">
         <h4 class="jsc-dest-title">${journey.mainRouteTitle}</h4>
-        <span class="jsc-flight-numbers">비행 대기 일정 (스탠바이)</span>
+        <span class="jsc-flight-numbers">${skd.label}</span>
       </div>
       <div class="jsc-legs-container">
         <div class="jsc-leg-row">
           <div class="jsc-leg-top">
-            <span class="jsc-leg-tag standby">대기</span>
-            <span class="jsc-leg-time">${f.from} ${f.depLocalTime} ~ ${f.arrLocalTime}</span>
+            <span class="jsc-leg-tag ${cat}">${skd.shortLabel}</span>
+            <span class="jsc-leg-time">${timeText}</span>
           </div>
           <div class="jsc-leg-cities">
-            <span class="jsc-city-bold">${journey.startCity} 공항 대기</span>
+            <span class="jsc-city-bold">${skd.atAirport ? `${journey.startCity} 공항 대기` : skd.label}</span>
           </div>
         </div>
       </div>

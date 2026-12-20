@@ -5,6 +5,7 @@
  */
 
 import { getAirport } from './airports.js';
+import { isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=13';
 
 const STORAGE_KEY_PREFIX = 'flyingmom_schedule_';
 const STORAGE_INDEX_KEY = 'flyingmom_months_index';
@@ -103,7 +104,7 @@ export function validateFlight(flight, index = 0) {
     errors.push(`${index + 1}번 행: 도착 공항(${to.trim().toUpperCase()})은 등록되지 않은 IATA 공항 코드입니다.`);
   }
 
-  if (from && to && from.trim().toUpperCase() === to.trim().toUpperCase() && number.trim().toUpperCase() !== 'STBY') {
+  if (from && to && from.trim().toUpperCase() === to.trim().toUpperCase() && !isSkdExceptionCode(number)) {
     errors.push(`${index + 1}번 행: 출발 공항과 도착 공항이 동일합니다.`);
   }
 
@@ -148,16 +149,16 @@ export function validateMonthSchedule(data) {
       errors.push(...flightErrors);
     });
 
-    // Validation rule: STBY (standby duty) must never overlap with flight schedules
+    // Validation rule: Standby duties must never overlap with active flight schedules
     data.flights.forEach((f, idx) => {
-      if ((f.number || '').trim().toUpperCase() === 'STBY') {
+      if (isStandbySkdCode(f.number)) {
         const stbyDate = (f.departure || '').slice(0, 10);
         data.flights.forEach((other, oIdx) => {
-          if (idx === oIdx || (other.number || '').trim().toUpperCase() === 'STBY') return;
+          if (idx === oIdx || isSkdExceptionCode(other.number)) return;
           const depDate = (other.departure || '').slice(0, 10);
           const arrDate = (other.arrival || '').slice(0, 10);
           if (stbyDate && (stbyDate === depDate || stbyDate === arrDate)) {
-            errors.push(`${idx + 1}번 행: 대기(STBY) 일정이 ${other.number} 비행(${depDate})과 같은 날짜에 겹칩니다.`);
+            errors.push(`${idx + 1}번 행: 대기(${f.number}) 일정이 ${other.number} 비행(${depDate})과 같은 날짜에 겹칩니다.`);
           }
         });
       }
