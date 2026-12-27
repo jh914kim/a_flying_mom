@@ -18,9 +18,9 @@ import {
   getPostArrivalSettings,
   savePostArrivalSettings,
   resetPostArrivalSettings
-} from './airports.js?v=22';
+} from './airports.js?v=23';
 import { parseFlightTime } from './timezone.js';
-import { isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=22';
+import { isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=23';
 
 const STORAGE_KEY_PREFIX = 'flyingmom_schedule_';
 const STORAGE_INDEX_KEY = 'flyingmom_months_index';

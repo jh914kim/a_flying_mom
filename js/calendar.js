@@ -17,12 +17,13 @@
  *     Footer meta: "출발·도착 현지 시각 · 도착 10월 21일 (수)"
  */
 
-import { getMonthSchedule } from './storage.js?v=22';
-import { getAirport, isKoreaBase } from './airports.js?v=22';
+import { getMonthSchedule } from './storage.js?v=23';
+import { getAirport, isKoreaBase } from './airports.js?v=23';
 import { formatInTz, getWeekdayInTz, parseFlightTime, parseLocalToUTC, formatKoreanMonthDayWeekday } from './timezone.js';
-import { getSortedFlightTimeline } from './location-engine.js?v=22';
-import { extractJourneys, getJourneysForMonth, getShortCityName } from './journey.js?v=22';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=22';
+import { getSortedFlightTimeline } from './location-engine.js?v=23';
+import { extractJourneys, getJourneysForMonth, getShortCityName } from './journey.js?v=23';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=23';
+import { renderFlightNumberChipsHtml } from './flight-tracker.js?v=23';
 
 const KOREA_TZ = 'Asia/Seoul';
 const LIST_COLLAPSED_LIMIT = 5;
@@ -885,7 +886,7 @@ function createJourneyScheduleCard(journey, focusedDateStr = null) {
     </div>
     <div class="jsc-main-route">
       <h4 class="jsc-dest-title">${journey.mainRouteTitle}</h4>
-      <span class="jsc-flight-numbers">${journey.flightNumbers}</span>
+      <span class="jsc-flight-numbers">${renderFlightNumberChipsHtml(journey.flights) || journey.flightNumbers}</span>
     </div>
     <div class="jsc-legs-container">
       ${legsHtml}

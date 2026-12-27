@@ -5695,6 +5695,169 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   font-size: 0.88rem;
 }
 
+/* =========================================================
+   Return D-Day Countdown & Live Flight Tracking Chips / Modal
+   ========================================================= */
+.status-return-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.status-return-countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-light);
+  border: 1px solid rgba(26, 115, 232, 0.22);
+  color: var(--color-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.status-track-flight-slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.journey-return-dday-pill {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.journey-track-hint {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  margin-left: 4px;
+  opacity: 0.85;
+}
+
+.journey-flight-chips,
+.jsc-flight-numbers {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.flight-track-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.flight-track-chip:hover {
+  background-color: var(--color-primary-light);
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-xs, 0 1px 3px rgba(0, 0, 0, 0.08));
+}
+
+.flight-track-chip:active {
+  transform: translateY(0);
+}
+
+.flight-track-chip.is-status-pill {
+  padding: 5px 11px;
+  font-size: 0.79rem;
+  background-color: var(--color-bg);
+}
+
+.flight-track-chip-arrow {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+.flight-code-plain {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.flight-tracker-links-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.flight-tracker-link-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  text-decoration: none;
+  color: var(--color-text-main);
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.flight-tracker-link-card:hover {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-light);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.flight-tracker-link-icon {
+  font-size: 1.35rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.flight-tracker-link-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.flight-tracker-link-name {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--color-text-main);
+}
+
+.flight-tracker-link-sub {
+  font-size: 0.75rem;
+  color: var(--color-text-sub);
+}
+
+.flight-tracker-link-ext {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+
 
 
 

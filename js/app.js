@@ -1,22 +1,23 @@
-import { initPwa } from './pwa.js?v=22';
+import { initPwa } from './pwa.js?v=23';
 /**
  * flying mom - Main Application Coordinator
  * Bootstraps modules, manages live clock ticker, weather updates,
  * lazy-loaded map, multi-tab sync, and mobile bottom navigation.
  */
 
-import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=22';
-import { getCurrentOrNextJourney } from './journey.js?v=22';
-import { fetchCurrentWeather, fetchDestinationWeather, fetchDestinationStayForecast, clearWeatherCache } from './weather.js?v=22';
+import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=23';
+import { getCurrentOrNextJourney } from './journey.js?v=23';
+import { fetchCurrentWeather, fetchDestinationWeather, fetchDestinationStayForecast, clearWeatherCache } from './weather.js?v=23';
 import { formatLocationTime, formatTzDateTime, formatMetaTime, formatInTz } from './timezone.js';
-import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=22';
-import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=22';
-import { initReportSection, renderReportSection } from './report.js?v=22';
-import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=22';
-import { initManagerListeners, openManagerModal } from './manager.js?v=22';
+import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=23';
+import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=23';
+import { initReportSection, renderReportSection } from './report.js?v=23';
+import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=23';
+import { initManagerListeners, openManagerModal } from './manager.js?v=23';
 import { initThemeSwitcher } from './theme.js';
-import { initKimCrewInteractive } from './kimcrew-interactive.js?v=22';
-import { checkAndImportShareHash } from './qr-share.js?v=22';
+import { initKimCrewInteractive } from './kimcrew-interactive.js?v=23';
+import { checkAndImportShareHash } from './qr-share.js?v=23';
+import { computeReturnCountdown, initFlightTrackerModal, parseTrackableFlightNumber, renderFlightNumberChipsHtml } from './flight-tracker.js?v=23';
 
 let liveClockInterval = null;
 let mapInitialized = false;
@@ -41,6 +42,9 @@ function getStatusKey(statusData) {
 export async function initApp() {
   if (window.__flyingMomAppInitialized) return;
   window.__flyingMomAppInitialized = true;
+
+  // Bind delegated flight tracking chip & modal listeners
+  initFlightTrackerModal();
 
   // Immediately render Journey Card to prevent card shift on initial load / refresh
   updateJourneyCard(new Date());
@@ -444,7 +448,10 @@ function updateLiveTick() {
     }
   }
 
-  // 4. Update map position & overlay during active motion (in flight or commute) or briefing/post-arrival countdown
+  // 4. Update Return D-Day countdown & live flight tracking bar
+  updateStatusReturnAndTrackBar(statusData, now);
+
+  // 5. Update map position & overlay during active motion (in flight or commute) or briefing/post-arrival countdown
   if (
     mapInitialized &&
     (statusData.status === STATUS_TYPES.IN_FLIGHT ||
@@ -455,6 +462,57 @@ function updateLiveTick() {
   ) {
     updateMapWithStatus(statusData, true);
   }
+}
+
+/**
+ * Updates the Return D-Day countdown pill & clickable live flight tracking pill on the Status Card.
+ */
+function updateStatusReturnAndTrackBar(statusData, now) {
+  const barEl = document.getElementById('status-return-bar');
+  const countdownEl = document.getElementById('status-return-countdown');
+  const trackSlotEl = document.getElementById('status-track-flight-slot');
+  if (!barEl) return;
+
+  const journeyRes = getCurrentOrNextJourney(now);
+  const countdown = computeReturnCountdown(journeyRes, statusData, now);
+
+  let hasCountdown = false;
+  if (countdown && countdownEl) {
+    countdownEl.textContent = `🏠 ${countdown.text}`;
+    countdownEl.title = `한국 도착 예정: ${countdown.arrKstFormatted}`;
+    countdownEl.style.display = 'inline-flex';
+    hasCountdown = true;
+  } else if (countdownEl) {
+    countdownEl.textContent = '';
+    countdownEl.style.display = 'none';
+  }
+
+  let hasTrackFlight = false;
+  if (trackSlotEl) {
+    const activeFlight = statusData?.flight && parseTrackableFlightNumber(statusData.flight.number)
+      ? statusData.flight
+      : null;
+    const upcomingFlight = !activeFlight && statusData?.nextFlight && parseTrackableFlightNumber(statusData.nextFlight.number)
+      ? statusData.nextFlight
+      : null;
+    const targetFlight = activeFlight || upcomingFlight;
+
+    if (targetFlight) {
+      const num = String(targetFlight.number).trim().toUpperCase();
+      const from = targetFlight.from || '';
+      const to = targetFlight.to || '';
+      const route = from && to ? `${from}→${to}` : '';
+      const prefix = activeFlight ? '📡 실시간 추적' : '📡 다음 편 조회';
+      trackSlotEl.innerHTML = `<button type="button" class="flight-track-chip is-status-pill" data-track-flight="${num}" data-track-from="${from}" data-track-to="${to}" data-track-route="${route}" title="${num} 실시간 운항 정보 보기">${prefix} · <strong>${num}</strong><span class="flight-track-chip-arrow" aria-hidden="true">↗</span></button>`;
+      trackSlotEl.style.display = 'inline-flex';
+      hasTrackFlight = true;
+    } else {
+      trackSlotEl.innerHTML = '';
+      trackSlotEl.style.display = 'none';
+    }
+  }
+
+  barEl.style.display = (hasCountdown || hasTrackFlight) ? 'flex' : 'none';
 }
 
 /**
@@ -530,6 +588,9 @@ async function updateStatusCard(statusData, now) {
       remainingEl.style.display = 'none';
     }
   }
+
+  // 3-2. Return D-Day Countdown & Live Flight Tracking Bar
+  updateStatusReturnAndTrackBar(statusData, now);
 
   // 4. In-flight Progress Bar
   const progressContainer = document.getElementById('status-progress-container');
@@ -673,12 +734,15 @@ function updateJourneyCard(now, statusData = null) {
   const destArrUtc = res.destArrUtc || j.mainDestArrUtc || null;
   const showDestWeather = Boolean(isInKorea && destAirport && typeof destAirport.lat === 'number');
   const destWeatherLabel = destCity ? `도착예정지 날씨 · ${destCity}` : '도착예정지 날씨';
+  const returnCountdown = computeReturnCountdown(res, statusData, now);
+  const flightChipsHtml = renderFlightNumberChipsHtml(j.flights) || j.flightNumbers;
 
   cardContainer.innerHTML = `
     <div class="journey-active-card ${isCurrent ? 'is-current-journey' : 'is-next-journey'}">
       <div class="journey-card-header">
         <span class="journey-badge-pill ${res.badgeClass}">${res.label}</span>
         <span class="journey-route-text">${j.routeSummary}</span>
+        ${returnCountdown ? `<span class="journey-return-dday-pill" title="한국 도착 예정: ${returnCountdown.arrKstFormatted}">🏠 ${returnCountdown.shortText}</span>` : ''}
       </div>
       <div class="journey-card-body">
         <div class="journey-info-row">
@@ -697,8 +761,8 @@ function updateJourneyCard(now, statusData = null) {
             <span class="info-value">${j.destinations}</span>
           </div>
           <div class="journey-info-item">
-            <span class="info-label">비행 편명</span>
-            <span class="info-value">${j.flightNumbers}</span>
+            <span class="info-label">비행 편명 <span class="journey-track-hint">눌러서 실시간 추적</span></span>
+            <div class="info-value journey-flight-chips">${flightChipsHtml}</div>
           </div>
           ${showDestWeather ? `
           <div class="journey-info-item journey-dest-weather-item is-clickable" id="journey-dest-weather-trigger" role="button" tabindex="0" title="눌러서 일정 기간 전체 날씨 보기" aria-label="${destWeatherLabel} 전체 일정 예보 보기">

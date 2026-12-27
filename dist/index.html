@@ -30,7 +30,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="flying mom">
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=12">
-  <link rel="stylesheet" href="./css/style.css?v=22">
+  <link rel="stylesheet" href="./css/style.css?v=23">
 </head>
 <body>
 
@@ -172,6 +172,10 @@
         <div class="status-desc-row">
           <p class="status-sub-desc" id="status-card-desc">스케줄 정보를 불러오고 있습니다.</p>
           <span class="status-remaining-time" id="status-remaining-time"></span>
+        </div>
+        <div class="status-return-bar" id="status-return-bar" style="display: none;">
+          <span class="status-return-countdown-pill" id="status-return-countdown" style="display: none;"></span>
+          <span class="status-track-flight-slot" id="status-track-flight-slot" style="display: none;"></span>
         </div>
       </div>
 
@@ -594,7 +598,7 @@
 
   <!-- Main ES Module Entry Point -->
   <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
-  <script type="module" src="./js/app.js?v=22"></script>
+  <script type="module" src="./js/app.js?v=23"></script>
 
   <!-- Home Location Registration Modal -->
   <div class="modal-overlay home-modal-overlay" id="home-modal" role="dialog" aria-modal="true" aria-hidden="true" style="display: none;">
@@ -868,6 +872,31 @@
       <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
         <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" style="font-size: 0.72rem; color: var(--color-text-muted); text-decoration: none;">Weather by Open-Meteo ↗</a>
         <button type="button" class="btn btn-primary" id="btn-done-journey-weather">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- External Live Flight Tracker Modal (실시간 항공편 추적 외부 링크) -->
+  <div class="modal-overlay home-modal-overlay" id="flight-tracker-modal" role="dialog" aria-modal="true" aria-hidden="true" style="display: none;">
+    <div class="modal-dialog home-modal-dialog" style="max-width: 440px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="flight-tracker-title">✈️ 실시간 운항 추적</h2>
+        <button type="button" class="btn-icon" id="btn-close-flight-tracker" aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" style="gap: 12px;">
+        <p class="subtext" id="flight-tracker-subtitle" style="margin: 0; font-size: 0.84rem;">
+          지연, 게이트, 실시간 비행 위치를 외부 사이트에서 바로 확인합니다.
+        </p>
+        <div class="flight-tracker-links-list" id="flight-tracker-links"></div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+        <button type="button" class="btn btn-outline" id="btn-copy-flight-number">편명 복사</button>
+        <button type="button" class="btn btn-primary" id="btn-done-flight-tracker">닫기</button>
       </div>
     </div>
   </div>
