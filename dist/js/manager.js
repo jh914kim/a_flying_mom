@@ -1,4 +1,4 @@
-import { initHomeManager } from './home-manager.js?v=17';
+import { initHomeManager } from './home-manager.js?v=18';
 /**
  * flying mom - Schedule Manager Modal & Editor
  * Fullscreen mobile responsive editor, photo OCR import, text paste parser,
@@ -16,14 +16,15 @@ import {
   exportFullBackup,
   validateFullBackup,
   importFullBackup
-} from './storage.js?v=17';
-import { searchAirports, getAirport } from './airports.js?v=17';
+} from './storage.js?v=18';
+import { searchAirports, getAirport } from './airports.js?v=18';
 import { parseFlightTime, formatInTz } from './timezone.js';
-import { recognizeSchedulePhoto, recognizeKoreanAirNewPhoto, parseScheduleText } from './ocr.js?v=17';
-import { refreshAllViews } from './app.js?v=17';
+import { recognizeSchedulePhoto, recognizeKoreanAirNewPhoto, parseScheduleText } from './ocr.js?v=18';
+import { refreshAllViews } from './app.js?v=18';
 import { applyTheme } from './theme.js';
-import { getSkdCodeInfo, isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=17';
-import { showToast, showConfirm } from './ui-feedback.js?v=17';
+import { getSkdCodeInfo, isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=18';
+import { showToast, showConfirm } from './ui-feedback.js?v=18';
+import { initQrShare, openQrExportModal, openQrScanModal } from './qr-share.js?v=18';
 
 let currentEditingMonth = ''; // 'YYYY-MM'
 let flightRows = []; // [{ number, from, to, departure, arrival, isUncertain }]
@@ -831,6 +832,10 @@ export function initManagerListeners() {
     if (e.key !== 'Escape') return;
     const confirmModal = document.getElementById('app-confirm-modal');
     if (confirmModal && confirmModal.classList.contains('is-active')) return;
+    const qrExportModal = document.getElementById('qr-export-modal');
+    if (qrExportModal && qrExportModal.classList.contains('is-active')) return;
+    const qrScanModal = document.getElementById('qr-scan-modal');
+    if (qrScanModal && qrScanModal.classList.contains('is-active')) return;
     const homeModal = document.getElementById('home-modal');
     if (homeModal && homeModal.classList.contains('is-active')) return;
     if (textPasteModal && textPasteModal.classList.contains('is-active')) {
@@ -840,6 +845,45 @@ export function initManagerListeners() {
     if (isModalOpen) {
       closeManagerModal();
     }
+  });
+
+  // QR Share & Instant Scan Registration
+  initQrShare((registeredSchedule) => {
+    if (isModalOpen && registeredSchedule?.month) {
+      const monthInputEl = document.getElementById('mgmt-month-input');
+      if (monthInputEl) monthInputEl.value = registeredSchedule.month;
+      loadMonthIntoEditor(registeredSchedule.month);
+      closeManagerModal();
+    }
+    refreshAllViews();
+  });
+
+  document.getElementById('btn-open-qr-export')?.addEventListener('click', () => {
+    syncDOMToFlightRows();
+    const existing = getMonthSchedule(currentEditingMonth);
+    const timeBasisSelect = document.getElementById('mgmt-timebasis-select');
+    const homeSelect = document.getElementById('mgmt-home-select');
+
+    const flightsForQr = flightRows.length > 0
+      ? flightRows.map(f => ({
+          number: (f.number || '').trim().toUpperCase(),
+          from: (f.from || '').trim().toUpperCase(),
+          to: (f.to || '').trim().toUpperCase(),
+          departure: (f.departure || '').trim(),
+          arrival: (f.arrival || '').trim()
+        }))
+      : (existing?.flights || []);
+
+    openQrExportModal({
+      month: currentEditingMonth,
+      home: (homeSelect?.value || existing?.home || 'ICN').toUpperCase(),
+      timeBasis: timeBasisSelect?.value || existing?.timeBasis || 'local',
+      flights: flightsForQr
+    });
+  });
+
+  document.getElementById('btn-open-qr-scan')?.addEventListener('click', () => {
+    openQrScanModal();
   });
 
   // Month change input

@@ -1,21 +1,22 @@
-import { initPwa } from './pwa.js?v=17';
+import { initPwa } from './pwa.js?v=18';
 /**
  * flying mom - Main Application Coordinator
  * Bootstraps modules, manages live clock ticker, weather updates,
  * lazy-loaded map, multi-tab sync, and mobile bottom navigation.
  */
 
-import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=17';
-import { getCurrentOrNextJourney } from './journey.js?v=17';
-import { fetchCurrentWeather, fetchDestinationWeather, clearWeatherCache } from './weather.js?v=17';
+import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=18';
+import { getCurrentOrNextJourney } from './journey.js?v=18';
+import { fetchCurrentWeather, fetchDestinationWeather, clearWeatherCache } from './weather.js?v=18';
 import { formatLocationTime, formatTzDateTime, formatMetaTime } from './timezone.js';
-import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=17';
-import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=17';
-import { initReportSection, renderReportSection } from './report.js?v=17';
-import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=17';
-import { initManagerListeners, openManagerModal } from './manager.js?v=17';
+import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=18';
+import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=18';
+import { initReportSection, renderReportSection } from './report.js?v=18';
+import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=18';
+import { initManagerListeners, openManagerModal } from './manager.js?v=18';
 import { initThemeSwitcher } from './theme.js';
-import { initKimCrewInteractive } from './kimcrew-interactive.js?v=17';
+import { initKimCrewInteractive } from './kimcrew-interactive.js?v=18';
+import { checkAndImportShareHash } from './qr-share.js?v=18';
 
 let liveClockInterval = null;
 let mapInitialized = false;
@@ -72,7 +73,7 @@ export async function initApp() {
     refreshAllViews();
   });
 
-  // Initialize Schedule Manager event listeners
+  // Initialize Schedule Manager event listeners (includes QR share & scan)
   initManagerListeners();
 
   // Initialize Flight Calendar
@@ -95,6 +96,12 @@ export async function initApp() {
 
   // Setup Screen Refresh Button
   setupScreenRefresh();
+
+  // Auto-import shared schedule if opened from QR code / shared link (#share=...)
+  await checkAndImportShareHash();
+  window.addEventListener('hashchange', () => {
+    checkAndImportShareHash();
+  });
 
   // Initial Full Render
   await refreshAllViews();

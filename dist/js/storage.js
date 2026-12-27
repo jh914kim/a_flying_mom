@@ -15,9 +15,9 @@ import {
   getBriefingSettings,
   saveBriefingSettings,
   resetBriefingSettings
-} from './airports.js?v=17';
+} from './airports.js?v=18';
 import { parseFlightTime } from './timezone.js';
-import { isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=17';
+import { isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=18';
 
 const STORAGE_KEY_PREFIX = 'flyingmom_schedule_';
 const STORAGE_INDEX_KEY = 'flyingmom_months_index';

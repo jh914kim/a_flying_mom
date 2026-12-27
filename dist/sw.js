@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flyingmom-cache-v17';
+const CACHE_NAME = 'flyingmom-cache-v18';
 
 // Core App Shell assets for offline reliability and fast installation
 const PRECACHE_ASSETS = [
@@ -25,6 +25,7 @@ const PRECACHE_ASSETS = [
   './js/home-manager.js',
   './js/location-engine.js',
   './js/ui-feedback.js',
+  './js/qr-share.js',
   './js/pwa.js',
   './assets/icons/favicon-16.png',
   './assets/icons/favicon-32.png',

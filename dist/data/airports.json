@@ -2383,7 +2383,7 @@
     },
     {
       "code": "AKJ",
-      "city": "Higashikagura",
+      "city": "아사히카와",
       "cityEn": "Higashikagura",
       "country": "일본",
       "countryEn": "Japan",
@@ -2733,7 +2733,7 @@
     },
     {
       "code": "AOJ",
-      "city": "Aomori",
+      "city": "아오모리",
       "cityEn": "Aomori",
       "country": "일본",
       "countryEn": "Japan",
@@ -3453,7 +3453,7 @@
     },
     {
       "code": "AXT",
-      "city": "Akita",
+      "city": "아키타",
       "cityEn": "Akita",
       "country": "일본",
       "countryEn": "Japan",
@@ -4473,7 +4473,7 @@
     },
     {
       "code": "BHY",
-      "city": "Beihai",
+      "city": "베이하이",
       "cityEn": "Beihai",
       "country": "중국",
       "countryEn": "China",
@@ -6003,7 +6003,7 @@
     },
     {
       "code": "BWN",
-      "city": "Bandar Seri Begawan",
+      "city": "브루나이",
       "cityEn": "Bandar Seri Begawan",
       "country": "브루나이",
       "countryEn": "Brunei",
@@ -6693,7 +6693,7 @@
     },
     {
       "code": "CEI",
-      "city": "Chiang Rai",
+      "city": "치앙라이",
       "cityEn": "Chiang Rai",
       "country": "태국",
       "countryEn": "Thailand",
@@ -6893,7 +6893,7 @@
     },
     {
       "code": "CGO",
-      "city": "Zhengzhou",
+      "city": "정저우",
       "cityEn": "Zhengzhou",
       "country": "중국",
       "countryEn": "China",
@@ -6913,7 +6913,7 @@
     },
     {
       "code": "CGQ",
-      "city": "Changchun",
+      "city": "창춘",
       "cityEn": "Changchun",
       "country": "중국",
       "countryEn": "China",
@@ -8523,7 +8523,7 @@
     },
     {
       "code": "CZX",
-      "city": "Changzhou",
+      "city": "창저우",
       "cityEn": "Changzhou",
       "country": "중국",
       "countryEn": "China",
@@ -9173,7 +9173,7 @@
     },
     {
       "code": "DLI",
-      "city": "Da Lat",
+      "city": "달랏",
       "cityEn": "Da Lat",
       "country": "베트남",
       "countryEn": "Vietnam",
@@ -9723,7 +9723,7 @@
     },
     {
       "code": "DVO",
-      "city": "Davao",
+      "city": "다바오",
       "cityEn": "Davao",
       "country": "필리핀",
       "countryEn": "Philippines",
@@ -9783,7 +9783,7 @@
     },
     {
       "code": "DYG",
-      "city": "Zhangjiajie (Yongding)",
+      "city": "장자제",
       "cityEn": "Zhangjiajie (Yongding)",
       "country": "중국",
       "countryEn": "China",
@@ -11093,7 +11093,7 @@
     },
     {
       "code": "FKS",
-      "city": "Sukagawa",
+      "city": "후쿠시마",
       "cityEn": "Sukagawa",
       "country": "일본",
       "countryEn": "Japan",
@@ -11313,7 +11313,7 @@
     },
     {
       "code": "FOC",
-      "city": "Fuzhou (Changle)",
+      "city": "푸저우",
       "cityEn": "Fuzhou (Changle)",
       "country": "중국",
       "countryEn": "China",
@@ -11633,7 +11633,7 @@
     },
     {
       "code": "GAJ",
-      "city": "Higashine",
+      "city": "야마가타",
       "cityEn": "Higashine",
       "country": "일본",
       "countryEn": "Japan",
@@ -13453,7 +13453,7 @@
     },
     {
       "code": "HET",
-      "city": "Hohhot",
+      "city": "후허하오터",
       "cityEn": "Hohhot",
       "country": "중국",
       "countryEn": "China",
@@ -13473,7 +13473,7 @@
     },
     {
       "code": "HFE",
-      "city": "Hefei",
+      "city": "허페이",
       "cityEn": "Hefei",
       "country": "중국",
       "countryEn": "China",
@@ -13743,7 +13743,7 @@
     },
     {
       "code": "HKD",
-      "city": "Hakodate",
+      "city": "하코다테",
       "cityEn": "Hakodate",
       "country": "일본",
       "countryEn": "Japan",
@@ -13783,7 +13783,7 @@
     },
     {
       "code": "HLD",
-      "city": "Hailar",
+      "city": "하이라얼",
       "cityEn": "Hailar",
       "country": "중국",
       "countryEn": "China",
@@ -13913,7 +13913,7 @@
     },
     {
       "code": "HNA",
-      "city": "Hanamaki",
+      "city": "하나마키",
       "cityEn": "Hanamaki",
       "country": "일본",
       "countryEn": "Japan",
@@ -14093,7 +14093,7 @@
     },
     {
       "code": "HPH",
-      "city": "Haiphong (Hai An)",
+      "city": "하이퐁",
       "cityEn": "Haiphong (Hai An)",
       "country": "베트남",
       "countryEn": "Vietnam",
@@ -14213,7 +14213,7 @@
     },
     {
       "code": "HSG",
-      "city": "Saga",
+      "city": "사가",
       "cityEn": "Saga",
       "country": "일본",
       "countryEn": "Japan",
@@ -14373,7 +14373,7 @@
     },
     {
       "code": "HUI",
-      "city": "Huế",
+      "city": "후에",
       "cityEn": "Huế",
       "country": "베트남",
       "countryEn": "Vietnam",
@@ -14693,7 +14693,7 @@
     },
     {
       "code": "IBR",
-      "city": "Omitama",
+      "city": "이바라키",
       "cityEn": "Omitama",
       "country": "일본",
       "countryEn": "Japan",
@@ -14993,7 +14993,7 @@
     },
     {
       "code": "ILO",
-      "city": "Cabatuan",
+      "city": "일로일로",
       "cityEn": "Cabatuan",
       "country": "필리핀",
       "countryEn": "Philippines",
@@ -15103,7 +15103,7 @@
     },
     {
       "code": "INC",
-      "city": "Yinchuan",
+      "city": "인촨",
       "cityEn": "Yinchuan",
       "country": "중국",
       "countryEn": "China",
@@ -15463,7 +15463,7 @@
     },
     {
       "code": "ISG",
-      "city": "Ishigaki",
+      "city": "이시가키",
       "cityEn": "Ishigaki",
       "country": "일본",
       "countryEn": "Japan",
@@ -15613,7 +15613,7 @@
     },
     {
       "code": "IWJ",
-      "city": "Masuda",
+      "city": "이와미",
       "cityEn": "Masuda",
       "country": "일본",
       "countryEn": "Japan",
@@ -15813,7 +15813,7 @@
     },
     {
       "code": "IZO",
-      "city": "Izumo",
+      "city": "이즈모",
       "cityEn": "Izumo",
       "country": "일본",
       "countryEn": "Japan",
@@ -16123,7 +16123,7 @@
     },
     {
       "code": "JHB",
-      "city": "Johor Bahru",
+      "city": "조호르바루",
       "cityEn": "Johor Bahru",
       "country": "말레이시아",
       "countryEn": "Malaysia",
@@ -16133,7 +16133,7 @@
     },
     {
       "code": "JHG",
-      "city": "Jinghong (Gasa)",
+      "city": "시솽반나",
       "cityEn": "Jinghong (Gasa)",
       "country": "중국",
       "countryEn": "China",
@@ -16273,7 +16273,7 @@
     },
     {
       "code": "JJN",
-      "city": "Quanzhou",
+      "city": "취안저우",
       "cityEn": "Quanzhou",
       "country": "중국",
       "countryEn": "China",
@@ -16693,7 +16693,7 @@
     },
     {
       "code": "JTR",
-      "city": "Santorini Island",
+      "city": "산토리니",
       "cityEn": "Santorini Island",
       "country": "그리스",
       "countryEn": "Greece",
@@ -16993,7 +16993,7 @@
     },
     {
       "code": "KBV",
-      "city": "Krabi",
+      "city": "끄라비",
       "cityEn": "Krabi",
       "country": "태국",
       "countryEn": "Thailand",
@@ -17023,7 +17023,7 @@
     },
     {
       "code": "KCH",
-      "city": "Kuching",
+      "city": "쿠칭",
       "cityEn": "Kuching",
       "country": "말레이시아",
       "countryEn": "Malaysia",
@@ -17073,7 +17073,7 @@
     },
     {
       "code": "KCZ",
-      "city": "Nankoku",
+      "city": "고치",
       "cityEn": "Nankoku",
       "country": "일본",
       "countryEn": "Japan",
@@ -17443,7 +17443,7 @@
     },
     {
       "code": "KHN",
-      "city": "Nanchang",
+      "city": "난창",
       "cityEn": "Nanchang",
       "country": "중국",
       "countryEn": "China",
@@ -17703,7 +17703,7 @@
     },
     {
       "code": "KKJ",
-      "city": "Kitakyushu",
+      "city": "기타큐슈",
       "cityEn": "Kitakyushu",
       "country": "일본",
       "countryEn": "Japan",
@@ -17883,7 +17883,7 @@
     },
     {
       "code": "KMI",
-      "city": "Miyazaki",
+      "city": "미야자키",
       "cityEn": "Miyazaki",
       "country": "일본",
       "countryEn": "Japan",
@@ -17913,7 +17913,7 @@
     },
     {
       "code": "KMQ",
-      "city": "Kanazawa",
+      "city": "고마쓰",
       "cityEn": "Kanazawa",
       "country": "일본",
       "countryEn": "Japan",
@@ -18273,7 +18273,7 @@
     },
     {
       "code": "KRK",
-      "city": "Balice",
+      "city": "크라쿠프",
       "cityEn": "Balice",
       "country": "폴란드",
       "countryEn": "Poland",
@@ -18663,7 +18663,7 @@
     },
     {
       "code": "KUH",
-      "city": "Kushiro",
+      "city": "구시로",
       "cityEn": "Kushiro",
       "country": "일본",
       "countryEn": "Japan",
@@ -18843,7 +18843,7 @@
     },
     {
       "code": "KWE",
-      "city": "Guiyang (Nanming)",
+      "city": "구이양",
       "cityEn": "Guiyang (Nanming)",
       "country": "중국",
       "countryEn": "China",
@@ -18873,7 +18873,7 @@
     },
     {
       "code": "KWL",
-      "city": "Guilin (Lingui)",
+      "city": "구이린",
       "cityEn": "Guilin (Lingui)",
       "country": "중국",
       "countryEn": "China",
@@ -19753,7 +19753,7 @@
     },
     {
       "code": "LGK",
-      "city": "Langkawi",
+      "city": "랑카위",
       "cityEn": "Langkawi",
       "country": "말레이시아",
       "countryEn": "Malaysia",
@@ -19823,7 +19823,7 @@
     },
     {
       "code": "LHW",
-      "city": "Lanzhou (Yongdeng)",
+      "city": "란저우",
       "cityEn": "Lanzhou (Yongdeng)",
       "country": "중국",
       "countryEn": "China",
@@ -19943,7 +19943,7 @@
     },
     {
       "code": "LJG",
-      "city": "Lijiang",
+      "city": "리장",
       "cityEn": "Lijiang",
       "country": "중국",
       "countryEn": "China",
@@ -20413,7 +20413,7 @@
     },
     {
       "code": "LPQ",
-      "city": "Luang Phabang",
+      "city": "루앙프라방",
       "cityEn": "Luang Phabang",
       "country": "라오스",
       "countryEn": "Laos",
@@ -20983,7 +20983,7 @@
     },
     {
       "code": "LXA",
-      "city": "Shannan (Gonggar)",
+      "city": "라싸",
       "cityEn": "Shannan (Gonggar)",
       "country": "중국",
       "countryEn": "China",
@@ -21043,7 +21043,7 @@
     },
     {
       "code": "LYG",
-      "city": "Lianyungang",
+      "city": "롄윈강",
       "cityEn": "Lianyungang",
       "country": "중국",
       "countryEn": "China",
@@ -21533,7 +21533,7 @@
     },
     {
       "code": "MDC",
-      "city": "Manado",
+      "city": "마나도",
       "cityEn": "Manado",
       "country": "인도네시아",
       "countryEn": "Indonesia",
@@ -21553,7 +21553,7 @@
     },
     {
       "code": "MDG",
-      "city": "Mudanjiang",
+      "city": "무단장",
       "cityEn": "Mudanjiang",
       "country": "중국",
       "countryEn": "China",
@@ -21583,7 +21583,7 @@
     },
     {
       "code": "MDL",
-      "city": "Mandalay",
+      "city": "만달레이",
       "cityEn": "Mandalay",
       "country": "미얀마",
       "countryEn": "Myanmar",
@@ -22433,7 +22433,7 @@
     },
     {
       "code": "MMB",
-      "city": "Ōzora",
+      "city": "메만베쓰",
       "cityEn": "Ōzora",
       "country": "일본",
       "countryEn": "Japan",
@@ -22483,7 +22483,7 @@
     },
     {
       "code": "MMJ",
-      "city": "Matsumoto",
+      "city": "마쓰모토",
       "cityEn": "Matsumoto",
       "country": "일본",
       "countryEn": "Japan",
@@ -22523,7 +22523,7 @@
     },
     {
       "code": "MMY",
-      "city": "Miyakojima",
+      "city": "미야코지마",
       "cityEn": "Miyakojima",
       "country": "일본",
       "countryEn": "Japan",
@@ -23183,7 +23183,7 @@
     },
     {
       "code": "MTY",
-      "city": "Monterrey",
+      "city": "몬테레이",
       "cityEn": "Monterrey",
       "country": "멕시코",
       "countryEn": "Mexico",
@@ -24093,7 +24093,7 @@
     },
     {
       "code": "NGB",
-      "city": "Ningbo",
+      "city": "닝보",
       "cityEn": "Ningbo",
       "country": "중국",
       "countryEn": "China",
@@ -24143,7 +24143,7 @@
     },
     {
       "code": "NGS",
-      "city": "Nagasaki",
+      "city": "나가사키",
       "cityEn": "Nagasaki",
       "country": "일본",
       "countryEn": "Japan",
@@ -24383,7 +24383,7 @@
     },
     {
       "code": "NNG",
-      "city": "Nanning (Jiangnan)",
+      "city": "난닝",
       "cityEn": "Nanning (Jiangnan)",
       "country": "중국",
       "countryEn": "China",
@@ -24593,7 +24593,7 @@
     },
     {
       "code": "NQZ",
-      "city": "Astana",
+      "city": "아스타나",
       "cityEn": "Astana",
       "country": "카자흐스탄",
       "countryEn": "Kazakhstan",
@@ -24723,7 +24723,7 @@
     },
     {
       "code": "NTG",
-      "city": "Nantong (Tongzhou)",
+      "city": "난퉁",
       "cityEn": "Nantong (Tongzhou)",
       "country": "중국",
       "countryEn": "China",
@@ -25053,7 +25053,7 @@
     },
     {
       "code": "OBO",
-      "city": "Obihiro",
+      "city": "오비히로",
       "cityEn": "Obihiro",
       "country": "일본",
       "countryEn": "Japan",
@@ -25413,7 +25413,7 @@
     },
     {
       "code": "OKJ",
-      "city": "Okayama",
+      "city": "오카야마",
       "cityEn": "Okayama",
       "country": "일본",
       "countryEn": "Japan",
@@ -29123,7 +29123,7 @@
     },
     {
       "code": "RMQ",
-      "city": "Taichung (Qingshui)",
+      "city": "타이중",
       "cityEn": "Taichung (Qingshui)",
       "country": "대만",
       "countryEn": "Taiwan",
@@ -29313,7 +29313,7 @@
     },
     {
       "code": "ROR",
-      "city": "Babelthuap Island",
+      "city": "팔라우",
       "cityEn": "Babelthuap Island",
       "country": "팔라우",
       "countryEn": "Palau",
@@ -29803,7 +29803,7 @@
     },
     {
       "code": "SAW",
-      "city": "Pendik, Istanbul",
+      "city": "이스탄불/사비하",
       "cityEn": "Pendik, Istanbul",
       "country": "튀르키예",
       "countryEn": "Turkey",
@@ -30413,7 +30413,7 @@
     },
     {
       "code": "SHB",
-      "city": "Nakashibetsu",
+      "city": "나카시베쓰",
       "cityEn": "Nakashibetsu",
       "country": "일본",
       "countryEn": "Japan",
@@ -30503,7 +30503,7 @@
     },
     {
       "code": "SHM",
-      "city": "Shirahama",
+      "city": "난키시라하마",
       "cityEn": "Shirahama",
       "country": "일본",
       "countryEn": "Japan",
@@ -30753,7 +30753,7 @@
     },
     {
       "code": "SJW",
-      "city": "Shijiazhuang",
+      "city": "스자좡",
       "cityEn": "Shijiazhuang",
       "country": "중국",
       "countryEn": "China",
@@ -31873,7 +31873,7 @@
     },
     {
       "code": "SUB",
-      "city": "Surabaya",
+      "city": "수라바야",
       "cityEn": "Surabaya",
       "country": "인도네시아",
       "countryEn": "Indonesia",
@@ -32123,7 +32123,7 @@
     },
     {
       "code": "SWA",
-      "city": "Jieyang (Rongcheng)",
+      "city": "산터우",
       "cityEn": "Jieyang (Rongcheng)",
       "country": "중국",
       "countryEn": "China",
@@ -33433,7 +33433,7 @@
     },
     {
       "code": "TKS",
-      "city": "Tokushima",
+      "city": "도쿠시마",
       "cityEn": "Tokushima",
       "country": "일본",
       "countryEn": "Japan",
@@ -33753,7 +33753,7 @@
     },
     {
       "code": "TNA",
-      "city": "Jinan (Licheng)",
+      "city": "지난",
       "cityEn": "Jinan (Licheng)",
       "country": "중국",
       "countryEn": "China",
@@ -33833,7 +33833,7 @@
     },
     {
       "code": "TNN",
-      "city": "Tainan (Rende)",
+      "city": "타이난",
       "cityEn": "Tainan (Rende)",
       "country": "대만",
       "countryEn": "Taiwan",
@@ -33943,7 +33943,7 @@
     },
     {
       "code": "TOY",
-      "city": "Toyama",
+      "city": "도야마",
       "cityEn": "Toyama",
       "country": "일본",
       "countryEn": "Japan",
@@ -34213,7 +34213,7 @@
     },
     {
       "code": "TSN",
-      "city": "Tianjin",
+      "city": "톈진",
       "cityEn": "Tianjin",
       "country": "중국",
       "countryEn": "China",
@@ -34593,7 +34593,7 @@
     },
     {
       "code": "TXN",
-      "city": "Huangshan",
+      "city": "황산",
       "cityEn": "Huangshan",
       "country": "중국",
       "countryEn": "China",
@@ -34623,7 +34623,7 @@
     },
     {
       "code": "TYN",
-      "city": "Taiyuan",
+      "city": "타이위안",
       "cityEn": "Taiyuan",
       "country": "중국",
       "countryEn": "China",
@@ -34763,7 +34763,7 @@
     },
     {
       "code": "UBJ",
-      "city": "Ube",
+      "city": "우베",
       "cityEn": "Ube",
       "country": "일본",
       "countryEn": "Japan",
@@ -35043,7 +35043,7 @@
     },
     {
       "code": "ULN",
-      "city": "Ulaanbaatar",
+      "city": "울란바토르",
       "cityEn": "Ulaanbaatar",
       "country": "몽골",
       "countryEn": "Mongolia",
@@ -35203,7 +35203,7 @@
     },
     {
       "code": "UPG",
-      "city": "Makassar",
+      "city": "마카사르",
       "cityEn": "Makassar",
       "country": "인도네시아",
       "countryEn": "Indonesia",
@@ -35233,7 +35233,7 @@
     },
     {
       "code": "URC",
-      "city": "Ürümqi",
+      "city": "우루무치",
       "cityEn": "Ürümqi",
       "country": "중국",
       "countryEn": "China",
@@ -35333,7 +35333,7 @@
     },
     {
       "code": "USM",
-      "city": "Na Thon (Ko Samui Island)",
+      "city": "코사무이",
       "cityEn": "Na Thon (Ko Samui Island)",
       "country": "태국",
       "countryEn": "Thailand",
@@ -35413,7 +35413,7 @@
     },
     {
       "code": "UTP",
-      "city": "Rayong",
+      "city": "파타야/우타파오",
       "cityEn": "Rayong",
       "country": "태국",
       "countryEn": "Thailand",
@@ -36793,7 +36793,7 @@
     },
     {
       "code": "WNZ",
-      "city": "Wenzhou (Longwan)",
+      "city": "원저우",
       "cityEn": "Wenzhou (Longwan)",
       "country": "중국",
       "countryEn": "China",
@@ -37013,7 +37013,7 @@
     },
     {
       "code": "WUX",
-      "city": "Wuxi",
+      "city": "우시",
       "cityEn": "Wuxi",
       "country": "중국",
       "countryEn": "China",
@@ -37263,7 +37263,7 @@
     },
     {
       "code": "XNN",
-      "city": "Haidong (Huzhu Tu Autonomous County)",
+      "city": "시닝",
       "cityEn": "Haidong (Huzhu Tu Autonomous County)",
       "country": "중국",
       "countryEn": "China",
@@ -37373,7 +37373,7 @@
     },
     {
       "code": "XUZ",
-      "city": "Xuzhou",
+      "city": "쉬저우",
       "cityEn": "Xuzhou",
       "country": "중국",
       "countryEn": "China",
@@ -37963,7 +37963,7 @@
     },
     {
       "code": "YGJ",
-      "city": "Yonago",
+      "city": "요나고",
       "cityEn": "Yonago",
       "country": "일본",
       "countryEn": "Japan",
@@ -38173,7 +38173,7 @@
     },
     {
       "code": "YIA",
-      "city": "Yogyakarta",
+      "city": "족자카르타",
       "cityEn": "Yogyakarta",
       "country": "인도네시아",
       "countryEn": "Indonesia",
@@ -38263,7 +38263,7 @@
     },
     {
       "code": "YIW",
-      "city": "Yiwu/Jinhua",
+      "city": "이우",
       "cityEn": "Yiwu/Jinhua",
       "country": "중국",
       "countryEn": "China",
@@ -38613,7 +38613,7 @@
     },
     {
       "code": "YNZ",
-      "city": "Yancheng (Tinghu)",
+      "city": "옌청",
       "cityEn": "Yancheng (Tinghu)",
       "country": "중국",
       "countryEn": "China",
@@ -39263,7 +39263,7 @@
     },
     {
       "code": "YTY",
-      "city": "Yangzhou",
+      "city": "양저우",
       "cityEn": "Yangzhou",
       "country": "중국",
       "countryEn": "China",
@@ -40283,7 +40283,7 @@
     },
     {
       "code": "ZUH",
-      "city": "Zhuhai (Jinwan)",
+      "city": "주하이",
       "cityEn": "Zhuhai (Jinwan)",
       "country": "중국",
       "countryEn": "China",

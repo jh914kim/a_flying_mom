@@ -4,10 +4,10 @@
  * Displays CURRENT JOURNEY or NEXT JOURNEY in Korea Standard Time (KST).
  */
 
-import { isKoreaBase, getAirport } from './airports.js?v=17';
-import { getSortedFlightTimeline } from './location-engine.js?v=17';
+import { isKoreaBase, getAirport } from './airports.js?v=18';
+import { getSortedFlightTimeline } from './location-engine.js?v=18';
 import { formatInTz, formatKoreanMonthDayWeekday } from './timezone.js';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=17';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=18';
 
 const KOREA_TZ = 'Asia/Seoul';
 

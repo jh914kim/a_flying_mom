@@ -30,7 +30,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="flying mom">
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=12">
-  <link rel="stylesheet" href="./css/style.css?v=17">
+  <link rel="stylesheet" href="./css/style.css?v=18">
 </head>
 <body>
 
@@ -454,6 +454,33 @@
             </label>
           </div>
 
+          <!-- QR Share & Instant Scan Row -->
+          <div class="mgmt-import-btn-row" style="margin-top: 8px;">
+            <button type="button" class="btn btn-secondary mgmt-import-btn" id="btn-open-qr-export" title="현재 선택된 월의 비행 일정을 QR 코드와 공유 링크로 만들어 가족에게 보여줍니다">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1"/>
+                <rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/>
+                <rect x="14" y="14" width="3" height="3"/>
+                <path d="M21 14h-2v3h2"/>
+                <path d="M14 21h3v-2"/>
+                <path d="M21 21h-2v-2"/>
+              </svg>
+              <span>QR 코드 만들기</span>
+            </button>
+
+            <button type="button" class="btn btn-secondary mgmt-import-btn" id="btn-open-qr-scan" title="가족 폰의 QR 코드를 카메라나 사진으로 인식해 바로 일정을 등록합니다">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+                <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                <line x1="7" y1="12" x2="17" y2="12"/>
+              </svg>
+              <span>QR 스캔 등록</span>
+            </button>
+          </div>
+
           <!-- Monthly JSON Share & Kid's Phone Import Row -->
           <div class="mgmt-import-btn-row" style="margin-top: 8px;">
             <!-- Download Month JSON (Parent -> Kid) -->
@@ -567,7 +594,7 @@
 
   <!-- Main ES Module Entry Point -->
   <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
-  <script type="module" src="./js/app.js?v=17"></script>
+  <script type="module" src="./js/app.js?v=18"></script>
 
   <!-- Home Location Registration Modal -->
   <div class="modal-overlay home-modal-overlay" id="home-modal" role="dialog" aria-modal="true" aria-hidden="true" style="display: none;">
@@ -729,6 +756,77 @@
       <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 8px;">
         <button type="button" class="btn btn-outline" id="btn-cancel-text-paste">취소</button>
         <button type="button" class="btn btn-primary" id="btn-apply-text-paste">일정 추출하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Code Share Modal (등록된 사람 -> QR 생성) -->
+  <div class="modal-overlay home-modal-overlay" id="qr-export-modal" role="dialog" aria-modal="true" aria-hidden="true" style="display: none;">
+    <div class="modal-dialog home-modal-dialog" style="max-width: 420px;">
+      <div class="modal-header">
+        <h2 class="modal-title">QR 코드로 일정 공유</h2>
+        <button type="button" class="btn-icon" id="btn-close-qr-export" aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body qr-modal-body">
+        <div class="qr-export-meta-pill" id="qr-export-meta">비행 일정 QR</div>
+        <div class="qr-canvas-frame">
+          <canvas id="qr-export-canvas" class="qr-export-canvas" aria-label="비행 일정 QR 코드"></canvas>
+        </div>
+        <p class="qr-modal-guide" id="qr-export-status">QR 코드를 생성하고 있습니다...</p>
+        <div class="qr-export-actions">
+          <button type="button" class="btn btn-primary" id="btn-qr-native-share" style="display: none;">카톡 · 앱으로 공유</button>
+          <button type="button" class="btn btn-outline" id="btn-qr-copy-link">공유 링크 복사</button>
+          <button type="button" class="btn btn-outline" id="btn-qr-download-img">QR 이미지 저장</button>
+        </div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: flex-end;">
+        <button type="button" class="btn btn-primary" id="btn-done-qr-export">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Code Scanner Modal (등록할 사람 -> 카메라/사진 인식 즉시 등록) -->
+  <div class="modal-overlay home-modal-overlay" id="qr-scan-modal" role="dialog" aria-modal="true" aria-hidden="true" style="display: none;">
+    <div class="modal-dialog home-modal-dialog" style="max-width: 440px;">
+      <div class="modal-header">
+        <h2 class="modal-title">QR 스캔으로 바로 등록</h2>
+        <button type="button" class="btn-icon" id="btn-close-qr-scan" aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body qr-modal-body">
+        <div class="qr-camera-wrap" id="qr-scan-camera-wrap">
+          <video id="qr-scan-video" class="qr-scan-video" autoplay muted playsinline></video>
+          <div class="qr-scan-reticle" aria-hidden="true">
+            <span class="qr-corner tl"></span>
+            <span class="qr-corner tr"></span>
+            <span class="qr-corner bl"></span>
+            <span class="qr-corner br"></span>
+            <span class="qr-scan-line"></span>
+          </div>
+        </div>
+        <canvas id="qr-scan-hidden-canvas" style="display: none;"></canvas>
+        <p class="qr-modal-guide" id="qr-scan-status">네모 칸 안에 QR 코드를 비추면 자동으로 등록됩니다.</p>
+        <label class="btn btn-outline" style="width: 100%; cursor: pointer; justify-content: center;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+          <span>앨범에서 QR 사진 선택</span>
+          <input type="file" id="qr-scan-file-input" accept="image/*" style="display: none;">
+        </label>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: flex-end;">
+        <button type="button" class="btn btn-outline" id="btn-cancel-qr-scan">닫기</button>
       </div>
     </div>
   </div>
