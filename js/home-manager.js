@@ -16,9 +16,9 @@ import {
   saveBriefingSettings,
   resetBriefingSettings,
   DEFAULT_BRIEFING_SETTINGS
-} from './airports.js?v=18';
+} from './airports.js?v=19';
 import { getCurrentThemeConfig } from './theme.js';
-import { showToast, showConfirm } from './ui-feedback.js?v=18';
+import { showToast, showConfirm } from './ui-feedback.js?v=19';
 
 function updateHomeCommutePreview(lat, lng) {
   const previewEl = document.getElementById('home-commute-preview');

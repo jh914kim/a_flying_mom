@@ -5209,18 +5209,60 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 240px;
-  min-height: 240px;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
 }
 
 .qr-export-canvas {
   display: block;
-  width: 240px;
-  height: 240px;
+  width: min(300px, 74vw);
+  height: min(300px, 74vw);
   max-width: 100%;
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.qr-zoom-hint {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.qr-canvas-frame.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 12500;
+  background-color: #ffffff;
+  border: none;
+  border-radius: 0;
+  padding: 20px;
+}
+
+.qr-canvas-frame.is-fullscreen .qr-export-canvas {
+  width: min(92vw, 92vh, 520px);
+  height: min(92vw, 92vh, 520px);
+}
+
+.qr-canvas-frame.is-fullscreen .qr-zoom-hint::after {
+  content: ' (다시 누르면 축소)';
+}
+
+.qr-compact-mode-btn {
+  width: 100%;
+  font-size: 0.8rem;
+  min-height: 38px;
+  justify-content: center;
+}
+
+.qr-compact-mode-btn.is-active {
+  background-color: var(--color-primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 700;
 }
 
 .qr-modal-guide {
@@ -5260,12 +5302,22 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform 0.2s ease;
 }
 
 .qr-scan-reticle {
   position: absolute;
-  inset: 16%;
+  inset: 14%;
   pointer-events: none;
+}
+
+.qr-scan-reticle.is-detected .qr-corner {
+  border-color: #22c55e;
+}
+
+.qr-scan-reticle.is-detected .qr-scan-line {
+  background-color: #22c55e;
+  box-shadow: 0 0 10px #22c55e;
 }
 
 .qr-corner {
@@ -5298,6 +5350,41 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   box-shadow: 0 0 8px var(--color-primary);
   animation: qrScanSweep 2.2s ease-in-out infinite;
 }
+
+.qr-camera-toolbar {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qr-tool-btn {
+  flex: 1 1 88px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
+  color: var(--color-text-main);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.qr-tool-btn:hover,
+.qr-tool-btn.is-active {
+  background-color: var(--color-primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
 
 
 

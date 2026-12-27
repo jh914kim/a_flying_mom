@@ -30,7 +30,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="flying mom">
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=12">
-  <link rel="stylesheet" href="./css/style.css?v=18">
+  <link rel="stylesheet" href="./css/style.css?v=19">
 </head>
 <body>
 
@@ -594,7 +594,7 @@
 
   <!-- Main ES Module Entry Point -->
   <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
-  <script type="module" src="./js/app.js?v=18"></script>
+  <script type="module" src="./js/app.js?v=19"></script>
 
   <!-- Home Location Registration Modal -->
   <div class="modal-overlay home-modal-overlay" id="home-modal" role="dialog" aria-modal="true" aria-hidden="true" style="display: none;">
@@ -760,9 +760,9 @@
     </div>
   </div>
 
-  <!-- QR Code Share Modal (등록된 사람 -> QR 생성) -->
+  <!-- QR Code Share Modal (등록된 사람 -> 고선명 QR 생성) -->
   <div class="modal-overlay home-modal-overlay" id="qr-export-modal" role="dialog" aria-modal="true" aria-hidden="true" style="display: none;">
-    <div class="modal-dialog home-modal-dialog" style="max-width: 420px;">
+    <div class="modal-dialog home-modal-dialog" style="max-width: 440px;">
       <div class="modal-header">
         <h2 class="modal-title">QR 코드로 일정 공유</h2>
         <button type="button" class="btn-icon" id="btn-close-qr-export" aria-label="닫기">
@@ -774,10 +774,14 @@
       </div>
       <div class="modal-body qr-modal-body">
         <div class="qr-export-meta-pill" id="qr-export-meta">비행 일정 QR</div>
-        <div class="qr-canvas-frame">
+        <div class="qr-canvas-frame" id="qr-canvas-frame" title="누르면 전체화면으로 크게 봅니다">
           <canvas id="qr-export-canvas" class="qr-export-canvas" aria-label="비행 일정 QR 코드"></canvas>
+          <span class="qr-zoom-hint">눌러서 크게 보기</span>
         </div>
         <p class="qr-modal-guide" id="qr-export-status">QR 코드를 생성하고 있습니다...</p>
+        <button type="button" class="btn btn-outline qr-compact-mode-btn" id="btn-qr-compact-mode">
+          인식이 안 될 때 · 큰 QR 모드
+        </button>
         <div class="qr-export-actions">
           <button type="button" class="btn btn-primary" id="btn-qr-native-share" style="display: none;">카톡 · 앱으로 공유</button>
           <button type="button" class="btn btn-outline" id="btn-qr-copy-link">공유 링크 복사</button>
@@ -805,13 +809,18 @@
       <div class="modal-body qr-modal-body">
         <div class="qr-camera-wrap" id="qr-scan-camera-wrap">
           <video id="qr-scan-video" class="qr-scan-video" autoplay muted playsinline></video>
-          <div class="qr-scan-reticle" aria-hidden="true">
+          <div class="qr-scan-reticle" id="qr-scan-reticle" aria-hidden="true">
             <span class="qr-corner tl"></span>
             <span class="qr-corner tr"></span>
             <span class="qr-corner bl"></span>
             <span class="qr-corner br"></span>
             <span class="qr-scan-line"></span>
           </div>
+        </div>
+        <div class="qr-camera-toolbar" id="qr-camera-toolbar">
+          <button type="button" class="qr-tool-btn" id="btn-qr-zoom">확대 1.0x</button>
+          <button type="button" class="qr-tool-btn" id="btn-qr-switch-cam" style="display: none;">렌즈 전환</button>
+          <button type="button" class="qr-tool-btn" id="btn-qr-torch" style="display: none;">라이트</button>
         </div>
         <canvas id="qr-scan-hidden-canvas" style="display: none;"></canvas>
         <p class="qr-modal-guide" id="qr-scan-status">네모 칸 안에 QR 코드를 비추면 자동으로 등록됩니다.</p>
