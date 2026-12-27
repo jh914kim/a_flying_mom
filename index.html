@@ -30,7 +30,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="flying mom">
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=12">
-  <link rel="stylesheet" href="./css/style.css?v=19">
+  <link rel="stylesheet" href="./css/style.css?v=20">
 </head>
 <body>
 
@@ -594,7 +594,7 @@
 
   <!-- Main ES Module Entry Point -->
   <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
-  <script type="module" src="./js/app.js?v=19"></script>
+  <script type="module" src="./js/app.js?v=20"></script>
 
   <!-- Home Location Registration Modal -->
   <div class="modal-overlay home-modal-overlay" id="home-modal" role="dialog" aria-modal="true" aria-hidden="true" style="display: none;">
@@ -836,6 +836,28 @@
       </div>
       <div class="modal-footer" style="display: flex; justify-content: flex-end;">
         <button type="button" class="btn btn-outline" id="btn-cancel-qr-scan">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Destination Stay Weather Forecast Modal (도착예정지 일정 기간 전체 날씨) -->
+  <div class="modal-overlay home-modal-overlay" id="journey-weather-modal" role="dialog" aria-modal="true" aria-hidden="true" style="display: none;">
+    <div class="modal-dialog home-modal-dialog" style="max-width: 460px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="journey-weather-modal-title">도착예정지 일정 날씨</h2>
+        <button type="button" class="btn-icon" id="btn-close-journey-weather" aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="journey-weather-modal-body" style="gap: 12px;">
+        <p class="subtext" style="text-align: center; padding: 16px 0;">일정 기간 날씨를 불러오고 있습니다...</p>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" style="font-size: 0.72rem; color: var(--color-text-muted); text-decoration: none;">Weather by Open-Meteo ↗</a>
+        <button type="button" class="btn btn-primary" id="btn-done-journey-weather">닫기</button>
       </div>
     </div>
   </div>

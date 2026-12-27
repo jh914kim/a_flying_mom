@@ -258,3 +258,158 @@ export async function fetchDestinationWeather(lat, lng, arrUtc = null) {
     };
   }
 }
+
+/**
+ * Formats 'YYYY-MM-DD' into Korean 'M월 D일 (요일)'
+ */
+function formatDateStrKorean(dateStr) {
+  const parts = String(dateStr || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some(isNaN)) return dateStr;
+  const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12, 0, 0));
+  const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+  return `${parts[1]}월 ${parts[2]}일 (${weekdays[d.getUTCDay()]})`;
+}
+
+/**
+ * Builds an inclusive list of 'YYYY-MM-DD' dates between startDateStr and endDateStr (capped at 16 days).
+ */
+export function buildDateRangeList(startDateStr, endDateStr, maxDays = 16) {
+  if (!startDateStr) return [];
+  const start = new Date(`${startDateStr}T00:00:00Z`);
+  const end = new Date(`${(endDateStr || startDateStr)}T00:00:00Z`);
+  if (isNaN(start.getTime())) return [];
+  const targetEnd = isNaN(end.getTime()) || end < start ? start : end;
+
+  const list = [];
+  const cur = new Date(start.getTime());
+  while (cur <= targetEnd && list.length < maxDays) {
+    const y = cur.getUTCFullYear();
+    const m = String(cur.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(cur.getUTCDate()).padStart(2, '0');
+    list.push(`${y}-${m}-${d}`);
+    cur.setUTCDate(cur.getUTCDate() + 1);
+  }
+  return list;
+}
+
+/**
+ * Fetch daily weather forecast for the entire stay period at the destination (Open-Meteo, up to 16 days).
+ * @param {number} lat
+ * @param {number} lng
+ * @param {string} timeZone - IANA timezone of destination (or 'auto')
+ * @param {string} startDateStr - 'YYYY-MM-DD' (local arrival date at destination)
+ * @param {string} endDateStr - 'YYYY-MM-DD' (local departure date from destination)
+ */
+export async function fetchDestinationStayForecast(lat, lng, timeZone = 'auto', startDateStr = '', endDateStr = '') {
+  if (typeof lat !== 'number' || typeof lng !== 'number' || isNaN(lat) || isNaN(lng)) {
+    return { available: false, days: [], current: null, error: '위치 정보가 없습니다.' };
+  }
+
+  const targetDates = buildDateRangeList(startDateStr, endDateStr || startDateStr, 16);
+  const tzParam = timeZone && timeZone !== 'auto' ? encodeURIComponent(timeZone) : 'auto';
+  const cacheKey = `stay:${lat.toFixed(2)},${lng.toFixed(2)}:${timeZone}:${startDateStr}:${endDateStr}`;
+  const cached = weatherCache.get(cacheKey);
+  const now = Date.now();
+
+  if (cached && now - cached.timestamp < CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=${tzParam}&forecast_days=16`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+    if (!res.ok) {
+      throw new Error(`HTTP error ${res.status}`);
+    }
+
+    const data = await res.json();
+    const daily = data?.daily;
+    const dailyMap = new Map();
+
+    if (daily && Array.isArray(daily.time)) {
+      for (let i = 0; i < daily.time.length; i++) {
+        const dStr = daily.time[i];
+        const code = daily.weather_code?.[i];
+        const tMax = daily.temperature_2m_max?.[i];
+        const tMin = daily.temperature_2m_min?.[i];
+        const pProb = daily.precipitation_probability_max?.[i];
+        const meta = getWeatherMeta(code);
+        dailyMap.set(dStr, {
+          dateStr: dStr,
+          label: formatDateStrKorean(dStr),
+          available: true,
+          desc: meta.text,
+          iconHtml: meta.icon,
+          tempMax: typeof tMax === 'number' && !isNaN(tMax) ? Math.round(tMax) : null,
+          tempMin: typeof tMin === 'number' && !isNaN(tMin) ? Math.round(tMin) : null,
+          precipProb: typeof pProb === 'number' && !isNaN(pProb) ? Math.round(pProb) : null
+        });
+      }
+    }
+
+    const days = [];
+    const totalTarget = targetDates.length;
+    if (totalTarget > 0) {
+      targetDates.forEach((dStr, idx) => {
+        let dayRole = '현지 체류';
+        if (totalTarget === 1) dayRole = '당일 일정';
+        else if (idx === 0) dayRole = '현지 도착';
+        else if (idx === totalTarget - 1) dayRole = '현지 출발';
+
+        const found = dailyMap.get(dStr);
+        if (found) {
+          days.push({ ...found, dayRole });
+        } else {
+          days.push({
+            dateStr: dStr,
+            label: formatDateStrKorean(dStr),
+            dayRole,
+            available: false,
+            desc: '예보 범위 외 (최대 16일 이내 제공)',
+            iconHtml: '',
+            tempMax: null,
+            tempMin: null,
+            precipProb: null
+          });
+        }
+      });
+    } else {
+      // Fallback: show next 5 days if no date range was passed
+      let count = 0;
+      for (const item of dailyMap.values()) {
+        if (count >= 5) break;
+        days.push({ ...item, dayRole: count === 0 ? '오늘' : `${count}일 뒤` });
+        count++;
+      }
+    }
+
+    let current = null;
+    if (data?.current && typeof data.current.temperature_2m === 'number') {
+      const cMeta = getWeatherMeta(data.current.weather_code);
+      current = {
+        tempText: `${Math.round(data.current.temperature_2m)}°`,
+        desc: cMeta.text,
+        iconHtml: cMeta.icon
+      };
+    }
+
+    const result = {
+      available: true,
+      days,
+      hasAnyForecast: days.some(d => d.available),
+      current,
+      updatedTime: `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')} 확인`
+    };
+    weatherCache.set(cacheKey, { timestamp: now, data: result });
+    return result;
+  } catch (err) {
+    console.warn('Stay forecast fetch failed:', err.message);
+    return {
+      available: false,
+      days: [],
+      hasAnyForecast: false,
+      current: null,
+      error: '날씨 예보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.'
+    };
+  }
+}

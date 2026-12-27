@@ -1,22 +1,22 @@
-import { initPwa } from './pwa.js?v=19';
+import { initPwa } from './pwa.js?v=20';
 /**
  * flying mom - Main Application Coordinator
  * Bootstraps modules, manages live clock ticker, weather updates,
  * lazy-loaded map, multi-tab sync, and mobile bottom navigation.
  */
 
-import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=19';
-import { getCurrentOrNextJourney } from './journey.js?v=19';
-import { fetchCurrentWeather, fetchDestinationWeather, clearWeatherCache } from './weather.js?v=19';
-import { formatLocationTime, formatTzDateTime, formatMetaTime } from './timezone.js';
-import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=19';
-import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=19';
-import { initReportSection, renderReportSection } from './report.js?v=19';
-import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=19';
-import { initManagerListeners, openManagerModal } from './manager.js?v=19';
+import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=20';
+import { getCurrentOrNextJourney } from './journey.js?v=20';
+import { fetchCurrentWeather, fetchDestinationWeather, fetchDestinationStayForecast, clearWeatherCache } from './weather.js?v=20';
+import { formatLocationTime, formatTzDateTime, formatMetaTime, formatInTz } from './timezone.js';
+import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=20';
+import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=20';
+import { initReportSection, renderReportSection } from './report.js?v=20';
+import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=20';
+import { initManagerListeners, openManagerModal } from './manager.js?v=20';
 import { initThemeSwitcher } from './theme.js';
-import { initKimCrewInteractive } from './kimcrew-interactive.js?v=19';
-import { checkAndImportShareHash } from './qr-share.js?v=19';
+import { initKimCrewInteractive } from './kimcrew-interactive.js?v=20';
+import { checkAndImportShareHash } from './qr-share.js?v=20';
 
 let liveClockInterval = null;
 let mapInitialized = false;
@@ -691,8 +691,11 @@ function updateJourneyCard(now, statusData = null) {
             <span class="info-value">${j.flightNumbers}</span>
           </div>
           ${showDestWeather ? `
-          <div class="journey-info-item journey-dest-weather-item">
-            <span class="info-label">${destWeatherLabel}</span>
+          <div class="journey-info-item journey-dest-weather-item is-clickable" id="journey-dest-weather-trigger" role="button" tabindex="0" title="눌러서 일정 기간 전체 날씨 보기" aria-label="${destWeatherLabel} 전체 일정 예보 보기">
+            <span class="info-label journey-weather-label-row">
+              <span>${destWeatherLabel}</span>
+              <span class="journey-weather-more-hint">전체 보기 ↗</span>
+            </span>
             <div class="info-value journey-weather-value" id="journey-dest-weather-value">
               <span class="journey-weather-loading">날씨 조회 중...</span>
             </div>
@@ -704,6 +707,18 @@ function updateJourneyCard(now, statusData = null) {
   `;
 
   if (showDestWeather) {
+    const triggerEl = document.getElementById('journey-dest-weather-trigger');
+    if (triggerEl) {
+      const openModal = () => openJourneyStayWeatherModal(destAirport, destCity, j);
+      triggerEl.addEventListener('click', openModal);
+      triggerEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openModal();
+        }
+      });
+    }
+
     const reqId = ++journeyWeatherSeq;
     fetchDestinationWeather(destAirport.lat, destAirport.lng, destArrUtc).then((weather) => {
       if (reqId !== journeyWeatherSeq) return;
@@ -720,6 +735,188 @@ function updateJourneyCard(now, statusData = null) {
       }
     });
   }
+}
+
+let journeyWeatherModalBound = false;
+let stayWeatherModalSeq = 0;
+
+function closeJourneyWeatherModal() {
+  const modal = document.getElementById('journey-weather-modal');
+  if (!modal) return;
+  modal.classList.remove('is-active');
+  modal.style.display = 'none';
+  modal.setAttribute('aria-hidden', 'true');
+}
+
+function ensureJourneyWeatherModalListeners() {
+  if (journeyWeatherModalBound) return;
+  journeyWeatherModalBound = true;
+
+  const modal = document.getElementById('journey-weather-modal');
+  document.getElementById('btn-close-journey-weather')?.addEventListener('click', closeJourneyWeatherModal);
+  document.getElementById('btn-done-journey-weather')?.addEventListener('click', closeJourneyWeatherModal);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeJourneyWeatherModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && modal.classList.contains('is-active')) {
+      closeJourneyWeatherModal();
+    }
+  });
+}
+
+/**
+ * Computes destination local arrival date & local departure date for a journey.
+ */
+function resolveDestinationStayDateRange(destAirport, journey) {
+  const destTz = destAirport?.tz || 'Asia/Seoul';
+  const destCode = (destAirport?.code || '').toUpperCase();
+  const legs = Array.isArray(journey?.flights) ? journey.flights : [];
+
+  let arriveUtc = journey?.mainDestArrUtc || journey?.startUtc || null;
+  let leaveUtc = null;
+
+  for (const leg of legs) {
+    if ((leg.to || '').toUpperCase() === destCode && leg.arrUtc) {
+      arriveUtc = leg.arrUtc;
+      break;
+    }
+  }
+
+  for (let i = legs.length - 1; i >= 0; i--) {
+    if ((legs[i].from || '').toUpperCase() === destCode && legs[i].depUtc) {
+      leaveUtc = legs[i].depUtc;
+      break;
+    }
+  }
+
+  if (!leaveUtc && journey?.hasReturnFlight && journey?.endUtc) {
+    leaveUtc = journey.endUtc;
+  }
+
+  const startDateStr = arriveUtc ? formatInTz(arriveUtc, destTz, { formatType: 'iso' }).slice(0, 10) : '';
+  let endDateStr = leaveUtc ? formatInTz(leaveUtc, destTz, { formatType: 'iso' }).slice(0, 10) : '';
+
+  if (startDateStr && !endDateStr) {
+    // Open journey without return leg yet: show arrival day + next 2 days
+    const d = new Date(`${startDateStr}T00:00:00Z`);
+    if (!isNaN(d.getTime())) {
+      d.setUTCDate(d.getUTCDate() + 2);
+      endDateStr = d.toISOString().slice(0, 10);
+    }
+  }
+
+  return { startDateStr, endDateStr: endDateStr || startDateStr, destTz };
+}
+
+async function openJourneyStayWeatherModal(destAirport, destCity, journey) {
+  ensureJourneyWeatherModalListeners();
+  const modal = document.getElementById('journey-weather-modal');
+  const titleEl = document.getElementById('journey-weather-modal-title');
+  const bodyEl = document.getElementById('journey-weather-modal-body');
+  if (!modal || !bodyEl) return;
+
+  const cityLabel = destCity || (destAirport?.city ? destAirport.city.split('/')[0] : destAirport?.code || '도착예정지');
+  if (titleEl) {
+    titleEl.textContent = `${cityLabel} 일정 전체 날씨`;
+  }
+
+  const { startDateStr, endDateStr, destTz } = resolveDestinationStayDateRange(destAirport, journey);
+  const periodMeta = journey?.periodLabel ? `${journey.periodLabel}` : `${startDateStr} ~ ${endDateStr}`;
+
+  bodyEl.innerHTML = `
+    <div class="stay-weather-header-meta">
+      <span>✈️ ${journey?.routeSummary || cityLabel}</span>
+      <span>${periodMeta}</span>
+    </div>
+    <p class="subtext" style="text-align: center; padding: 20px 0;">${cityLabel} 현지 일별 예보를 불러오고 있습니다...</p>
+  `;
+
+  modal.classList.add('is-active');
+  modal.style.display = 'flex';
+  modal.setAttribute('aria-hidden', 'false');
+
+  const reqId = ++stayWeatherModalSeq;
+  const forecast = await fetchDestinationStayForecast(
+    destAirport.lat,
+    destAirport.lng,
+    destTz,
+    startDateStr,
+    endDateStr
+  );
+  if (reqId !== stayWeatherModalSeq) return;
+
+  if (!forecast || !forecast.available) {
+    bodyEl.innerHTML = `
+      <div class="stay-weather-header-meta">
+        <span>✈️ ${journey?.routeSummary || cityLabel}</span>
+        <span>${periodMeta}</span>
+      </div>
+      <div class="stay-weather-empty">${forecast?.error || '날씨 예보를 불러올 수 없습니다.'}</div>
+    `;
+    return;
+  }
+
+  const currentHtml = forecast.current ? `
+    <div class="stay-weather-now-box">
+      <span class="stay-weather-now-label">지금 ${cityLabel} 현재 날씨</span>
+      <div class="stay-weather-now-val">
+        <span class="stay-weather-icon">${forecast.current.iconHtml}</span>
+        <strong>${forecast.current.tempText}</strong>
+        <span>${forecast.current.desc}</span>
+      </div>
+    </div>
+  ` : '';
+
+  const daysHtml = forecast.days.map((d) => {
+    if (!d.available) {
+      return `
+        <div class="stay-weather-day-row is-unavailable">
+          <div class="stay-weather-day-left">
+            <span class="stay-weather-date">${d.label}</span>
+            <span class="stay-weather-role">${d.dayRole}</span>
+          </div>
+          <div class="stay-weather-unavail-msg">${d.desc}</div>
+        </div>
+      `;
+    }
+
+    const rainHtml = (typeof d.precipProb === 'number' && d.precipProb >= 10)
+      ? `<span class="stay-weather-rain">💧 ${d.precipProb}%</span>`
+      : '';
+    const tempHtml = (d.tempMin !== null && d.tempMax !== null)
+      ? `<span class="stay-weather-temp-range"><span class="temp-min">${d.tempMin}°</span> / <strong class="temp-max">${d.tempMax}°</strong></span>`
+      : '';
+
+    return `
+      <div class="stay-weather-day-row">
+        <div class="stay-weather-day-left">
+          <span class="stay-weather-date">${d.label}</span>
+          <span class="stay-weather-role">${d.dayRole}</span>
+        </div>
+        <div class="stay-weather-day-mid">
+          <span class="stay-weather-icon">${d.iconHtml}</span>
+          <span class="stay-weather-desc">${d.desc}</span>
+          ${rainHtml}
+        </div>
+        <div class="stay-weather-day-right">
+          ${tempHtml}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  bodyEl.innerHTML = `
+    <div class="stay-weather-header-meta">
+      <span>✈️ ${journey?.routeSummary || cityLabel}</span>
+      <span>${periodMeta} · 현지 날짜 기준</span>
+    </div>
+    ${currentHtml}
+    <div class="stay-weather-days-list">
+      ${daysHtml}
+    </div>
+    ${!forecast.hasAnyForecast ? '<p class="subtext" style="margin: 0; font-size: 0.78rem;">* Open-Meteo 일별 예보는 오늘부터 최대 16일 이내 일정에 대해 제공됩니다.</p>' : ''}
+  `;
 }
 
 // Start app on DOMContentLoaded

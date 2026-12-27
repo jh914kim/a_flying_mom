@@ -1,4 +1,4 @@
-import { initHomeManager } from './home-manager.js?v=19';
+import { initHomeManager } from './home-manager.js?v=20';
 /**
  * flying mom - Schedule Manager Modal & Editor
  * Fullscreen mobile responsive editor, photo OCR import, text paste parser,
@@ -16,15 +16,15 @@ import {
   exportFullBackup,
   validateFullBackup,
   importFullBackup
-} from './storage.js?v=19';
-import { searchAirports, getAirport } from './airports.js?v=19';
+} from './storage.js?v=20';
+import { searchAirports, getAirport } from './airports.js?v=20';
 import { parseFlightTime, formatInTz } from './timezone.js';
-import { recognizeSchedulePhoto, recognizeKoreanAirNewPhoto, parseScheduleText } from './ocr.js?v=19';
-import { refreshAllViews } from './app.js?v=19';
+import { recognizeSchedulePhoto, recognizeKoreanAirNewPhoto, parseScheduleText } from './ocr.js?v=20';
+import { refreshAllViews } from './app.js?v=20';
 import { applyTheme } from './theme.js';
-import { getSkdCodeInfo, isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=19';
-import { showToast, showConfirm } from './ui-feedback.js?v=19';
-import { initQrShare, openQrExportModal, openQrScanModal } from './qr-share.js?v=19';
+import { getSkdCodeInfo, isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=20';
+import { showToast, showConfirm } from './ui-feedback.js?v=20';
+import { initQrShare, openQrExportModal, openQrScanModal } from './qr-share.js?v=20';
 
 let currentEditingMonth = ''; // 'YYYY-MM'
 let flightRows = []; // [{ number, from, to, departure, arrival, isUncertain }]

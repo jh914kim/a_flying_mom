@@ -9,13 +9,13 @@
  * - Visited City Passport Stamps with country flags, local greetings, time difference & live local time
  */
 
-import { getSavedMonths } from './storage.js?v=19';
-import { getAirport, isKoreaBase, calculateDistanceKm, getHomeBase } from './airports.js?v=19';
-import { getSortedFlightTimeline, generateGreatCirclePath } from './location-engine.js?v=19';
-import { extractJourneys } from './journey.js?v=19';
+import { getSavedMonths } from './storage.js?v=20';
+import { getAirport, isKoreaBase, calculateDistanceKm, getHomeBase } from './airports.js?v=20';
+import { getSortedFlightTimeline, generateGreatCirclePath } from './location-engine.js?v=20';
+import { extractJourneys } from './journey.js?v=20';
 import { formatInTz, formatTzDateTime } from './timezone.js';
-import { isSkdExceptionCode } from './skd-codes.js?v=19';
-import { loadMapLibraries } from './map.js?v=19';
+import { isSkdExceptionCode } from './skd-codes.js?v=20';
+import { loadMapLibraries } from './map.js?v=20';
 import { CUSTOM_MAP_STYLE } from './map-style.js';
 import { NATURAL_EARTH_WORLD } from './natural-earth.js';
 import { getCurrentThemeConfig, onThemeChange } from './theme.js';
@@ -216,17 +216,25 @@ export function computeFlightReport(options = {}) {
     }
   }
 
+  const nowTs = now.getTime();
   let totalMinutes = 0;
   let totalDistanceKm = 0;
   let internationalFlights = 0;
   let domesticFlights = 0;
+  let completedFlights = 0;
+  let plannedFlights = 0;
 
   const cityMap = new Map();
   const overseasCountrySet = new Set();
+  const visitedOverseasCountrySet = new Set();
 
   for (const f of flights) {
     const depAp = f.depAirport || getAirport(f.from);
     const arrAp = f.arrAirport || getAirport(f.to);
+    const isCompletedFlight = f.arrUtc.getTime() <= nowTs;
+
+    if (isCompletedFlight) completedFlights++;
+    else plannedFlights++;
 
     const durMs = f.arrUtc.getTime() - f.depUtc.getTime();
     if (durMs > 0 && durMs <= 24 * 60 * 60 * 1000) {
@@ -245,7 +253,7 @@ export function computeFlightReport(options = {}) {
       internationalFlights++;
     }
 
-    // Track visited destination cities (exclude home bases ICN/GMP)
+    // Track visited & planned destination cities (exclude home bases ICN/GMP)
     if (arrAp && !isKoreaBase(arrAp.code)) {
       const code = arrAp.code.toUpperCase();
       const cityName = arrAp.city.split('/')[0].trim();
@@ -254,6 +262,9 @@ export function computeFlightReport(options = {}) {
 
       if (country && country !== '대한민국') {
         overseasCountrySet.add(country);
+        if (isCompletedFlight) {
+          visitedOverseasCountrySet.add(country);
+        }
       }
 
       if (!cityMap.has(code)) {
@@ -273,7 +284,11 @@ export function computeFlightReport(options = {}) {
           flag: culture.flag,
           greeting: culture,
           visitCount: 0,
+          completedCount: 0,
+          plannedCount: 0,
+          isPlannedOnly: true,
           lastVisitedDate: arrKstDate,
+          nextPlannedDate: null,
           distanceFromSeoulKm: distFromSeoul,
           tzDiffHours: tzInfo.diffHours,
           tzDiffText: tzInfo.text,
@@ -284,17 +299,32 @@ export function computeFlightReport(options = {}) {
 
       const entry = cityMap.get(code);
       entry.visitCount += 1;
+      if (isCompletedFlight) {
+        entry.completedCount += 1;
+        entry.isPlannedOnly = false;
+      } else {
+        entry.plannedCount += 1;
+        if (!entry.nextPlannedDate || arrKstDate < entry.nextPlannedDate) {
+          entry.nextPlannedDate = arrKstDate;
+        }
+      }
       if (arrKstDate > entry.lastVisitedDate) {
         entry.lastVisitedDate = arrKstDate;
       }
     }
   }
 
+  // Sort: Visited (color) cities first, Planned-only (grayscale) cities after
   const visitedCities = Array.from(cityMap.values()).sort((a, b) => {
+    if (a.isPlannedOnly !== b.isPlannedOnly) return a.isPlannedOnly ? 1 : -1;
     if (a.isDomestic !== b.isDomestic) return a.isDomestic ? 1 : -1;
+    if (b.completedCount !== a.completedCount) return b.completedCount - a.completedCount;
     if (b.visitCount !== a.visitCount) return b.visitCount - a.visitCount;
     return b.lastVisitedDate.localeCompare(a.lastVisitedDate);
   });
+
+  const visitedCityCount = visitedCities.filter(c => !c.isPlannedOnly).length;
+  const plannedOnlyCityCount = visitedCities.filter(c => c.isPlannedOnly).length;
 
   // Compute Home vs. Away (flight/overseas) days across matched registered months
   const totalCalendarDaysSet = new Set();
@@ -345,6 +375,8 @@ export function computeFlightReport(options = {}) {
     savedYears,
     hasData: flights.length > 0,
     totalFlights: flights.length,
+    completedFlights,
+    plannedFlights,
     internationalFlights,
     domesticFlights,
     totalMinutes: Math.round(totalMinutes),
@@ -352,7 +384,10 @@ export function computeFlightReport(options = {}) {
     totalDistanceKm: roundedDistanceKm,
     earthLaps,
     uniqueCityCount: visitedCities.length,
+    visitedCityCount,
+    plannedOnlyCityCount,
     uniqueCountryCount: overseasCountrySet.size,
+    visitedCountryCount: visitedOverseasCountrySet.size,
     totalCalendarDays,
     awayDays,
     homeDays,
@@ -452,12 +487,15 @@ function createPassportHomeIcon(L) {
 }
 
 function createPassportCityIcon(L, city, isSelected, primaryColor) {
+  const plannedClass = city.isPlannedOnly ? 'is-planned' : '';
+  const plannedTag = city.isPlannedOnly ? '<span class="passport-pin-planned-tag">예정</span>' : '';
   return L.divIcon({
     className: 'passport-map-city-icon',
     html: `
-      <div class="passport-city-pin ${isSelected ? 'is-selected' : ''}" style="--pin-accent: ${primaryColor};">
+      <div class="passport-city-pin ${plannedClass} ${isSelected ? 'is-selected' : ''}" style="--pin-accent: ${city.isPlannedOnly ? '#64748b' : primaryColor};">
         <span class="passport-pin-flag" aria-hidden="true">${city.flag}</span>
         <span class="passport-pin-label">${city.city}</span>
+        ${plannedTag}
       </div>
     `,
     iconSize: [0, 0],
@@ -505,17 +543,24 @@ async function syncPassportMap(visitedCities, selectedCode, cameraMode = 'keep')
 
   clearPassportMapLayers();
 
-  // 1. Draw Great Circle routes from home to each visited city
+  // 1. Draw Great Circle routes from home to each city (gray dotted for planned-only cities)
   for (const c of visitedCities) {
     const isSel = selectedCode === c.code;
+    const isPlanned = Boolean(c.isPlannedOnly);
     const segments = generateGreatCirclePath([home.lat, home.lng], [c.lat, c.lng], 48);
+    const lineColor = isPlanned
+      ? (isSel ? '#475569' : '#94a3b8')
+      : (isSel ? primary : arcColor);
+
     for (const seg of segments) {
       if (seg.length < 2) continue;
       const poly = L.polyline(seg, {
-        color: isSel ? primary : arcColor,
-        weight: isSel ? 3.5 : 2.1,
-        opacity: selectedCode ? (isSel ? 0.98 : 0.32) : 0.82,
-        dashArray: isSel ? null : '5, 5'
+        color: lineColor,
+        weight: isSel ? 3.4 : (isPlanned ? 1.8 : 2.2),
+        opacity: selectedCode
+          ? (isSel ? 0.96 : 0.28)
+          : (isPlanned ? 0.65 : 0.85),
+        dashArray: isSel ? (isPlanned ? '6, 5' : null) : (isPlanned ? '3, 6' : '5, 5')
       }).addTo(map);
       passportMapLayers.push(poly);
     }
@@ -532,17 +577,20 @@ async function syncPassportMap(visitedCities, selectedCode, cameraMode = 'keep')
     passportMapLayers.push(hm);
   }
 
-  // 3. Draw visited city flag pins (+ world copies)
+  // 3. Draw city flag pins (+ world copies)
   let selectedCityObj = null;
   for (const c of visitedCities) {
     const isSel = selectedCode === c.code;
     if (isSel) selectedCityObj = c;
 
     const icon = createPassportCityIcon(L, c, isSel, primary);
+    const visitSummaryText = c.isPlannedOnly
+      ? `방문 예정 (${c.plannedCount}회)`
+      : (c.plannedCount > 0 ? `${c.completedCount}회 방문 · 예정 ${c.plannedCount}회` : `${c.completedCount}회 방문`);
     const popupHtml = `
       <div class="passport-map-popup">
         <strong>${c.flag} ${c.city} (${c.code})</strong><br>
-        <span>${c.country} · ${c.visitCount}회 방문</span><br>
+        <span>${c.country} · ${visitSummaryText}</span><br>
         <span>"${c.greeting.native}" (${c.greeting.pron})</span><br>
         <span>🕒 ${c.localTimeStr} · ${c.tzDiffText}</span>
       </div>
@@ -551,7 +599,7 @@ async function syncPassportMap(visitedCities, selectedCode, cameraMode = 'keep')
     for (const lngOffset of [0, -360, 360]) {
       const marker = L.marker([c.lat, c.lng + lngOffset], {
         icon,
-        zIndexOffset: isSel ? 1200 : 700
+        zIndexOffset: isSel ? 1200 : (c.isPlannedOnly ? 600 : 750)
       });
       marker.bindPopup(popupHtml);
       marker.on('click', () => {
@@ -785,10 +833,21 @@ export function renderReportSection(options = {}) {
     ? `지구 약 ${report.earthLaps}바퀴`
     : (report.totalDistanceKm > 0 ? '하늘길 기록 중' : '-');
 
-  const flightsSub = `국제선 ${report.internationalFlights} · 국내선 ${report.domesticFlights}`;
-  const citySub = report.uniqueCountryCount > 0
-    ? `해외 ${report.uniqueCountryCount}개국 방문`
-    : (report.uniqueCityCount > 0 ? '국내 도시 방문' : '여권 도장 대기 중');
+  const flightsSub = report.plannedFlights > 0
+    ? `완료 ${report.completedFlights}편 · 예정 ${report.plannedFlights}편`
+    : `국제선 ${report.internationalFlights} · 국내선 ${report.domesticFlights}`;
+
+  const citySub = report.plannedOnlyCityCount > 0
+    ? (report.visitedCountryCount > 0
+      ? `해외 ${report.visitedCountryCount}개국 · 예정 ${report.plannedOnlyCityCount}곳`
+      : `예정 ${report.plannedOnlyCityCount}곳 대기 중`)
+    : (report.visitedCountryCount > 0
+      ? `해외 ${report.visitedCountryCount}개국 방문`
+      : (report.visitedCityCount > 0 ? '국내 도시 방문' : '여권 도장 대기 중'));
+
+  const stampHintText = report.plannedOnlyCityCount > 0
+    ? `다녀온 곳 ${report.visitedCityCount}곳 · 예정 ${report.plannedOnlyCityCount}곳`
+    : `${report.visitedCityCount}개 도시 수집`;
 
   // 2. KPI + Ratio Bar Slot
   if (summarySlot) {
@@ -812,7 +871,7 @@ export function renderReportSection(options = {}) {
           </div>
           <div class="report-kpi-card">
             <span class="report-kpi-label">모은 여권 도장</span>
-            <strong class="report-kpi-value">${report.uniqueCityCount}<span class="report-kpi-unit">곳</span></strong>
+            <strong class="report-kpi-value">${report.visitedCityCount}<span class="report-kpi-unit">곳</span></strong>
             <span class="report-kpi-sub">${citySub}</span>
           </div>
         </div>
@@ -850,20 +909,24 @@ export function renderReportSection(options = {}) {
         <div class="report-stamps-box">
           <div class="report-sub-header">
             <h3 class="report-sub-title">🛂 방문 도시 여권 도장판</h3>
-            <span class="report-sub-hint">${report.visitedCities.length}개 도시 수집</span>
+            <span class="report-sub-hint">${stampHintText}</span>
           </div>
           <div class="report-stamps-grid">
             ${report.visitedCities.map(c => {
               const isSel = selectedCityCode === c.code;
+              const isPlanned = Boolean(c.isPlannedOnly);
+              const sealText = isPlanned
+                ? (c.plannedCount > 1 ? `예정 ${c.plannedCount}회` : '예정')
+                : (c.plannedCount > 0 ? `${c.completedCount}회 · 예정` : `${c.completedCount}회`);
               return `
-                <button type="button" class="passport-stamp-card ${isSel ? 'is-selected' : ''}" data-stamp-code="${c.code}">
+                <button type="button" class="passport-stamp-card ${isPlanned ? 'is-planned' : ''} ${isSel ? 'is-selected' : ''}" data-stamp-code="${c.code}">
                   <div class="stamp-card-top">
                     <span class="stamp-flag" aria-hidden="true">${c.flag}</span>
                     <div class="stamp-city-meta">
                       <span class="stamp-city-name">${c.city}</span>
                       <span class="stamp-country-code">${c.country || ''} · ${c.code}</span>
                     </div>
-                    <span class="stamp-count-seal">${c.visitCount}회</span>
+                    <span class="stamp-count-seal ${isPlanned ? 'is-planned' : ''}">${sealText}</span>
                   </div>
                   <div class="stamp-greeting-box">
                     <span class="stamp-greeting-native">"${c.greeting.native}"</span>

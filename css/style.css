@@ -5041,6 +5041,36 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   color: #ffffff;
 }
 
+.passport-city-pin.is-planned {
+  filter: grayscale(1);
+  opacity: 0.84;
+  border-style: dashed;
+  border-color: #64748b;
+  background-color: rgba(248, 250, 252, 0.94);
+}
+
+.passport-city-pin.is-planned.is-selected {
+  opacity: 1;
+  border-style: solid;
+  background-color: #475569;
+  border-color: #ffffff;
+}
+
+.passport-pin-planned-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #475569;
+  background-color: #e2e8f0;
+  border-radius: 9999px;
+  padding: 1px 5px;
+  line-height: 1.2;
+}
+
+.passport-city-pin.is-planned.is-selected .passport-pin-planned-tag {
+  color: #475569;
+  background-color: rgba(255, 255, 255, 0.92);
+}
+
 .passport-map-popup {
   font-size: 0.82rem;
   line-height: 1.45;
@@ -5077,7 +5107,7 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   flex-direction: column;
   gap: 8px;
   cursor: pointer;
-  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease, opacity 0.16s ease;
 }
 
 .passport-stamp-card:hover {
@@ -5091,6 +5121,26 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   border-color: var(--color-primary);
   background-color: var(--color-primary-light);
   box-shadow: var(--shadow-sm);
+}
+
+.passport-stamp-card.is-planned {
+  filter: grayscale(1);
+  opacity: 0.74;
+  background-color: var(--color-bg);
+  border-style: dotted;
+  border-color: #94a3b8;
+}
+
+.passport-stamp-card.is-planned:hover {
+  opacity: 0.9;
+  border-color: #475569;
+}
+
+.passport-stamp-card.is-planned.is-selected {
+  opacity: 0.96;
+  border-style: solid;
+  border-color: #475569;
+  background-color: #f1f5f9;
 }
 
 .stamp-card-top {
@@ -5135,6 +5185,14 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   border-radius: var(--radius-full);
   padding: 2px 8px;
   transform: rotate(-4deg);
+}
+
+.stamp-count-seal.is-planned {
+  color: #475569;
+  border-color: #64748b;
+  border-style: dashed;
+  background-color: #e2e8f0;
+  transform: none;
 }
 
 .stamp-greeting-box {
@@ -5384,6 +5442,186 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   border-color: var(--color-primary);
   color: var(--color-primary);
 }
+
+/* =========================================================
+   Clickable Destination Weather & Stay Forecast Modal
+   ========================================================= */
+.journey-dest-weather-item.is-clickable {
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  margin: -6px -8px;
+  transition: background-color 0.15s ease;
+}
+
+.journey-dest-weather-item.is-clickable:hover {
+  background-color: var(--color-primary-light);
+}
+
+.journey-weather-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.journey-weather-more-hint {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
+.stay-weather-header-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border-light);
+  font-size: 0.8rem;
+  color: var(--color-text-sub);
+  font-weight: 600;
+}
+
+.stay-weather-now-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-primary-light);
+  border: 1px solid var(--color-border);
+}
+
+.stay-weather-now-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.stay-weather-now-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: var(--color-text-main);
+}
+
+.stay-weather-days-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stay-weather-day-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.stay-weather-day-row.is-unavailable {
+  background-color: var(--color-bg);
+  border-style: dashed;
+  opacity: 0.8;
+}
+
+.stay-weather-day-left {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 96px;
+}
+
+.stay-weather-date {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.stay-weather-role {
+  display: inline-flex;
+  align-self: flex-start;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.stay-weather-day-mid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.stay-weather-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.stay-weather-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.stay-weather-desc {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-text-main);
+}
+
+.stay-weather-rain {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #2563eb;
+}
+
+.stay-weather-day-right {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.stay-weather-temp-range {
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.stay-weather-temp-range .temp-min {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.stay-weather-temp-range .temp-max {
+  color: #dc2626;
+  font-weight: 800;
+}
+
+.stay-weather-unavail-msg {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.stay-weather-empty {
+  text-align: center;
+  padding: 20px 12px;
+  color: var(--color-text-sub);
+  font-size: 0.88rem;
+}
+
 
 
 
