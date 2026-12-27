@@ -4,9 +4,9 @@
  * and generates direct external links to Flightradar24, FlightAware, Incheon Airport, and Google Flight Status.
  */
 
-import { formatInTz } from './timezone.js?v=24';
-import { isSkdExceptionCode } from './skd-codes.js?v=24';
-import { showToast } from './ui-feedback.js?v=24';
+import { formatInTz } from './timezone.js?v=25';
+import { isSkdExceptionCode } from './skd-codes.js?v=25';
+import { showToast } from './ui-feedback.js?v=25';
 
 const KOREA_TZ = 'Asia/Seoul';
 
@@ -87,8 +87,8 @@ export function buildFlightTrackerLinks(flightNumber, meta = {}) {
   const fromCode = String(meta.from || '').trim().toUpperCase();
   const isArrivingIcn = toCode === 'ICN';
   const icnUrl = isArrivingIcn
-    ? 'https://www.airport.kr/ap_ko/974/subview.do'
-    : 'https://www.airport.kr/ap_ko/973/subview.do';
+    ? 'https://www.airport.kr/ap_ko/872/subview.do'
+    : 'https://www.airport.kr/ap_ko/869/subview.do';
   const icnSublabel = isArrivingIcn
     ? '인천공항 도착 터미널·게이트·수하물 확인'
     : (fromCode === 'ICN'

@@ -1,23 +1,23 @@
-import { initPwa } from './pwa.js?v=24';
+import { initPwa } from './pwa.js?v=25';
 /**
  * flying mom - Main Application Coordinator
  * Bootstraps modules, manages live clock ticker, weather updates,
  * lazy-loaded map, multi-tab sync, and mobile bottom navigation.
  */
 
-import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=24';
-import { getCurrentOrNextJourney } from './journey.js?v=24';
-import { fetchCurrentWeather, fetchDestinationWeather, fetchDestinationStayForecast, clearWeatherCache } from './weather.js?v=24';
+import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=25';
+import { getCurrentOrNextJourney } from './journey.js?v=25';
+import { fetchCurrentWeather, fetchDestinationWeather, fetchDestinationStayForecast, clearWeatherCache } from './weather.js?v=25';
 import { formatLocationTime, formatTzDateTime, formatMetaTime, formatInTz } from './timezone.js';
-import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=24';
-import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=24';
-import { initReportSection, renderReportSection } from './report.js?v=24';
-import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=24';
-import { initManagerListeners, openManagerModal } from './manager.js?v=24';
+import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=25';
+import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=25';
+import { initReportSection, renderReportSection } from './report.js?v=25';
+import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=25';
+import { initManagerListeners, openManagerModal } from './manager.js?v=25';
 import { initThemeSwitcher } from './theme.js';
-import { initKimCrewInteractive } from './kimcrew-interactive.js?v=24';
-import { checkAndImportShareHash } from './qr-share.js?v=24';
-import { computeReturnCountdown, initFlightTrackerModal, parseTrackableFlightNumber, renderFlightNumberChipsHtml } from './flight-tracker.js?v=24';
+import { initKimCrewInteractive } from './kimcrew-interactive.js?v=25';
+import { checkAndImportShareHash } from './qr-share.js?v=25';
+import { computeReturnCountdown, initFlightTrackerModal, parseTrackableFlightNumber, renderFlightNumberChipsHtml } from './flight-tracker.js?v=25';
 
 let liveClockInterval = null;
 let mapInitialized = false;
