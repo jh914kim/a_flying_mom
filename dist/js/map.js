@@ -10,8 +10,8 @@
  * - Calculation: Airplane location & flight paths are calculated by the app based on registered schedules.
  */
 
-import { GWACHEON_BASE, getHomeBase } from './airports.js?v=20';
-import { STATUS_TYPES } from './location-engine.js?v=20';
+import { GWACHEON_BASE, getHomeBase } from './airports.js?v=21';
+import { STATUS_TYPES } from './location-engine.js?v=21';
 import { NATURAL_EARTH_WORLD } from './natural-earth.js';
 import { CUSTOM_MAP_STYLE } from './map-style.js';
 import { getCurrentThemeConfig, onThemeChange } from './theme.js';
@@ -920,7 +920,11 @@ export function updateMapWithStatus(statusData, preserveCamera = false) {
       }).addTo(mapInstance);
       currentPolylineLayers.push(routeLine);
     }
-  } else if (statusData.status === STATUS_TYPES.BRIEFING || statusData.status === STATUS_TYPES.SPECIAL_DUTY) {
+  } else if (
+    statusData.status === STATUS_TYPES.BRIEFING ||
+    statusData.status === STATUS_TYPES.POST_ARRIVAL ||
+    statusData.status === STATUS_TYPES.SPECIAL_DUTY
+  ) {
     const isMascot = theme.id === 'hellokitty' || theme.id === 'rilakkuma' || theme.id === 'doraemon' || theme.id === 'kimcrew';
     const isBriefing = statusData.status === STATUS_TYPES.BRIEFING;
     currentMarker = L.marker(coords, {
@@ -1046,6 +1050,7 @@ export function updateMapWithStatus(statusData, preserveCamera = false) {
       statusData.status === STATUS_TYPES.HOME ||
       statusData.status === STATUS_TYPES.OVERSEAS_STAY ||
       statusData.status === STATUS_TYPES.BRIEFING ||
+      statusData.status === STATUS_TYPES.POST_ARRIVAL ||
       statusData.status === STATUS_TYPES.SPECIAL_DUTY
     ) {
       mapInstance.setView(coords, 7);
@@ -1089,6 +1094,9 @@ function updateMapOverlayBar(statusData) {
     const nextAp = statusData.nextFlight && statusData.nextFlight.arrAirport;
     const nextCity = nextAp ? nextAp.city.split('/')[0] : (statusData.nextFlight ? statusData.nextFlight.to : '');
     textEl.textContent = `${statusData.locationName} · 브리핑 중 (다음 목적지: ${nextCity} · 출발 ${statusData.remainingFormatted} 전)`;
+  } else if (statusData.status === STATUS_TYPES.POST_ARRIVAL) {
+    const airportLabel = statusData.destCityName || '도착 공항';
+    textEl.textContent = `${airportLabel} · ${statusData.badgeText || '입국 수속 중'} (약 ${statusData.remainingFormatted} 뒤 출발)`;
   } else if (statusData.status === STATUS_TYPES.SPECIAL_DUTY) {
     const nextAp = statusData.nextFlight && statusData.nextFlight.arrAirport;
     const nextCity = nextAp ? nextAp.city.split('/')[0] : (statusData.nextFlight ? statusData.nextFlight.to : '');

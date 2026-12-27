@@ -3,10 +3,10 @@
  * Estimates current status, location, in-flight progress, and geodesic great-circle flight paths.
  */
 
-import { getAirport, isKoreaBase, GWACHEON_BASE, getHomeBase, calculateCommuteMinutes, getBriefingSettings } from './airports.js?v=20';
+import { getAirport, isKoreaBase, GWACHEON_BASE, getHomeBase, calculateCommuteMinutes, getBriefingSettings, getPostArrivalSettings } from './airports.js?v=21';
 import { parseFlightTime, formatInTz } from './timezone.js';
-import { getAllSavedSchedules, getMonthSchedule } from './storage.js?v=20';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=20';
+import { getAllSavedSchedules, getMonthSchedule } from './storage.js?v=21';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=21';
 
 export const STATUS_TYPES = {
   UNKNOWN: 'UNKNOWN',
@@ -15,6 +15,7 @@ export const STATUS_TYPES = {
   OVERSEAS_STAY: 'OVERSEAS_STAY',
   BRIEFING: 'BRIEFING',
   COMMUTE_DEPARTURE: 'COMMUTE_DEPARTURE',
+  POST_ARRIVAL: 'POST_ARRIVAL',
   COMMUTE_RETURN: 'COMMUTE_RETURN',
   SPECIAL_DUTY: 'SPECIAL_DUTY'
 };
@@ -322,34 +323,77 @@ export function determineCurrentStatus(nowUtc = new Date()) {
 
     }
   }
-  // 3-2. Check return commute if previous flight arrived in Korea (퇴근 중 - 공항에서 집으로 이동)
+  // 3-2. Check post-arrival (입국 수속 중 / 퇴근 준비 중) & return commute (퇴근 중 - 공항에서 집으로 이동)
   if (prevFlight && (!nextFlight || nextFlight.depUtc.getTime() > nowTs)) {
     const isArrivingKorea = isKoreaBase(prevFlight.to) || (prevFlight.arrAirport && prevFlight.arrAirport.country === '대한민국');
     if (isArrivingKorea) {
       const home = getHomeBase();
-      const arrAirport = prevFlight.arrAirport || getAirport(prevFlight.to) || GWACHEON_BASE;
+      const arrAirport = prevFlight.arrAirport || getAirport(prevFlight.to) || home;
+      const isDomesticArrival = isKoreaBase(prevFlight.from) || (prevFlight.depAirport && prevFlight.depAirport.country === '대한민국');
+      const postArrivalSettings = getPostArrivalSettings();
+      const postArrivalMinutes = isDomesticArrival
+        ? postArrivalSettings.domesticMinutes
+        : postArrivalSettings.internationalMinutes;
+      const postArrivalMs = postArrivalMinutes * 60 * 1000;
+
       const commuteMinutes = calculateCommuteMinutes(home, arrAirport);
       const commuteMs = commuteMinutes * 60 * 1000;
       const arrTs = prevFlight.arrUtc.getTime();
-      const commuteEndTs = arrTs + commuteMs;
+      const commuteStartTs = arrTs + postArrivalMs;
+      const commuteEndTs = commuteStartTs + commuteMs;
 
-      if (nowTs >= arrTs && nowTs < commuteEndTs) {
+      const formatMins = (ms) => {
+        const totalMin = Math.round(Math.max(0, ms) / (1000 * 60));
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        if (h > 0 && m > 0) return `${h}시간 ${m}분`;
+        if (h > 0) return `${h}시간`;
+        if (m > 0) return `${m}분`;
+        return '1분 미만';
+      };
+
+      // Phase A: Post-arrival immigration / debriefing at airport
+      if (postArrivalMs > 0 && nowTs >= arrTs && nowTs < commuteStartTs) {
+        const remainingMs = Math.max(0, commuteStartTs - nowTs);
+        const remainingFormatted = formatMins(remainingMs);
+        const rawArrCity = arrAirport && arrAirport.city ? arrAirport.city.split('/')[0] : prevFlight.to;
+        const airportNameOnly = rawArrCity.endsWith('공항') ? rawArrCity : `${rawArrCity}공항`;
+        const homeName = home.name || '우리 집';
+        const homeDir = getDirectionParticle(homeName);
+
+        const badgeText = isDomesticArrival ? '퇴근 준비 중' : '입국 수속 중';
+        const headlineTail = isDomesticArrival ? '에서 퇴근 준비 중이에요' : '에서 입국 수속 중이에요';
+
+        return {
+          status: STATUS_TYPES.POST_ARRIVAL,
+          badgeText,
+          badgeType: 'briefing',
+          isDomesticArrival,
+          cityHighlight: airportNameOnly,
+          postArrivalHeadlineTail: headlineTail,
+          destCityName: airportNameOnly,
+          title: `엄마는 ${airportNameOnly}${headlineTail}`,
+          description: `${prevFlight.number} 도착 완료 · 곧 ${homeName}${homeDir} 출발해요 (약 ${remainingFormatted} 뒤 출발)`,
+          locationName: `${airportNameOnly} (${arrAirport.code || prevFlight.to})`,
+          airport: arrAirport,
+          weatherAirport: arrAirport,
+          weatherNotice: '도착 공항 기준 날씨',
+          coords: [arrAirport.lat, arrAirport.lng],
+          flight: prevFlight,
+          nextFlight,
+          progress: 0,
+          remainingMs,
+          remainingFormatted,
+          postArrivalMinutes
+        };
+      }
+
+      // Phase B: Driving home from airport
+      if (nowTs >= commuteStartTs && nowTs < commuteEndTs) {
         const remainingMs = Math.max(0, commuteEndTs - nowTs);
-        const remainingTotalMin = Math.round(remainingMs / (1000 * 60));
-        const remainingH = Math.floor(remainingTotalMin / 60);
-        const remainingM = remainingTotalMin % 60;
-        let remainingFormatted = '';
-        if (remainingH > 0 && remainingM > 0) {
-          remainingFormatted = `${remainingH}시간 ${remainingM}분`;
-        } else if (remainingH > 0) {
-          remainingFormatted = `${remainingH}시간`;
-        } else if (remainingM > 0) {
-          remainingFormatted = `${remainingM}분`;
-        } else {
-          remainingFormatted = '1분 미만';
-        }
+        const remainingFormatted = formatMins(remainingMs);
 
-        const elapsed = nowTs - arrTs;
+        const elapsed = nowTs - commuteStartTs;
         const progress = commuteMs > 0 ? Math.min(1, Math.max(0, elapsed / commuteMs)) : 0;
         const currLat = arrAirport.lat + (home.lat - arrAirport.lat) * progress;
         const currLng = arrAirport.lng + (home.lng - arrAirport.lng) * progress;

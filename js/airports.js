@@ -240,6 +240,69 @@ export function resetBriefingSettings() {
   }
 }
 
+export const DEFAULT_POST_ARRIVAL_SETTINGS = {
+  domesticMinutes: 20,
+  internationalMinutes: 45
+};
+
+/**
+ * Get saved post-arrival buffer settings (minutes between landing and driving home)
+ */
+export function getPostArrivalSettings() {
+  try {
+    const raw = localStorage.getItem('flyingmom_post_arrival_settings');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        const dom = Number(parsed.domesticMinutes);
+        const intl = Number(parsed.internationalMinutes);
+        return {
+          domesticMinutes: (Number.isFinite(dom) && dom >= 0 && dom <= 120)
+            ? Math.round(dom)
+            : DEFAULT_POST_ARRIVAL_SETTINGS.domesticMinutes,
+          internationalMinutes: (Number.isFinite(intl) && intl >= 0 && intl <= 180)
+            ? Math.round(intl)
+            : DEFAULT_POST_ARRIVAL_SETTINGS.internationalMinutes
+        };
+      }
+    }
+  } catch (_) {}
+  return { ...DEFAULT_POST_ARRIVAL_SETTINGS };
+}
+
+/**
+ * Save custom post-arrival buffer settings
+ */
+export function savePostArrivalSettings(settings) {
+  try {
+    const dom = Number(settings?.domesticMinutes);
+    const intl = Number(settings?.internationalMinutes);
+    const clean = {
+      domesticMinutes: (Number.isFinite(dom) && dom >= 0 && dom <= 120)
+        ? Math.round(dom)
+        : DEFAULT_POST_ARRIVAL_SETTINGS.domesticMinutes,
+      internationalMinutes: (Number.isFinite(intl) && intl >= 0 && intl <= 180)
+        ? Math.round(intl)
+        : DEFAULT_POST_ARRIVAL_SETTINGS.internationalMinutes
+    };
+    localStorage.setItem('flyingmom_post_arrival_settings', JSON.stringify(clean));
+    window.dispatchEvent(new CustomEvent('homeBaseChanged'));
+    return true;
+  } catch (e) {
+    console.error('Failed to save post-arrival settings:', e);
+    return false;
+  }
+}
+
+export function resetPostArrivalSettings() {
+  try {
+    localStorage.removeItem('flyingmom_post_arrival_settings');
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 /**
  * Calculates automatic driving commute duration in minutes ignoring manual overrides.
  */

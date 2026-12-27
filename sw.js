@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flyingmom-cache-v20';
+const CACHE_NAME = 'flyingmom-cache-v21';
 
 // Core App Shell assets for offline reliability and fast installation
 const PRECACHE_ASSETS = [

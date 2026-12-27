@@ -9,13 +9,13 @@
  * - Visited City Passport Stamps with country flags, local greetings, time difference & live local time
  */
 
-import { getSavedMonths } from './storage.js?v=20';
-import { getAirport, isKoreaBase, calculateDistanceKm, getHomeBase } from './airports.js?v=20';
-import { getSortedFlightTimeline, generateGreatCirclePath } from './location-engine.js?v=20';
-import { extractJourneys } from './journey.js?v=20';
+import { getSavedMonths } from './storage.js?v=21';
+import { getAirport, isKoreaBase, calculateDistanceKm, getHomeBase } from './airports.js?v=21';
+import { getSortedFlightTimeline, generateGreatCirclePath } from './location-engine.js?v=21';
+import { extractJourneys } from './journey.js?v=21';
 import { formatInTz, formatTzDateTime } from './timezone.js';
-import { isSkdExceptionCode } from './skd-codes.js?v=20';
-import { loadMapLibraries } from './map.js?v=20';
+import { isSkdExceptionCode } from './skd-codes.js?v=21';
+import { loadMapLibraries } from './map.js?v=21';
 import { CUSTOM_MAP_STYLE } from './map-style.js';
 import { NATURAL_EARTH_WORLD } from './natural-earth.js';
 import { getCurrentThemeConfig, onThemeChange } from './theme.js';

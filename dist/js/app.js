@@ -1,22 +1,22 @@
-import { initPwa } from './pwa.js?v=20';
+import { initPwa } from './pwa.js?v=21';
 /**
  * flying mom - Main Application Coordinator
  * Bootstraps modules, manages live clock ticker, weather updates,
  * lazy-loaded map, multi-tab sync, and mobile bottom navigation.
  */
 
-import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=20';
-import { getCurrentOrNextJourney } from './journey.js?v=20';
-import { fetchCurrentWeather, fetchDestinationWeather, fetchDestinationStayForecast, clearWeatherCache } from './weather.js?v=20';
+import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=21';
+import { getCurrentOrNextJourney } from './journey.js?v=21';
+import { fetchCurrentWeather, fetchDestinationWeather, fetchDestinationStayForecast, clearWeatherCache } from './weather.js?v=21';
 import { formatLocationTime, formatTzDateTime, formatMetaTime, formatInTz } from './timezone.js';
-import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=20';
-import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=20';
-import { initReportSection, renderReportSection } from './report.js?v=20';
-import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=20';
-import { initManagerListeners, openManagerModal } from './manager.js?v=20';
+import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=21';
+import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=21';
+import { initReportSection, renderReportSection } from './report.js?v=21';
+import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=21';
+import { initManagerListeners, openManagerModal } from './manager.js?v=21';
 import { initThemeSwitcher } from './theme.js';
-import { initKimCrewInteractive } from './kimcrew-interactive.js?v=20';
-import { checkAndImportShareHash } from './qr-share.js?v=20';
+import { initKimCrewInteractive } from './kimcrew-interactive.js?v=21';
+import { checkAndImportShareHash } from './qr-share.js?v=21';
 
 let liveClockInterval = null;
 let mapInitialized = false;
@@ -416,13 +416,14 @@ function updateLiveTick() {
     if (destDateEl) destDateEl.textContent = koreaTimes.dateStr;
   }
 
-  // 3. In-flight / Commute / Briefing live description & progress updates
+  // 3. In-flight / Commute / Briefing / Post-Arrival live description & progress updates
   const descEl = document.getElementById('status-card-desc');
   if (
     descEl &&
     (statusData.status === STATUS_TYPES.COMMUTE_DEPARTURE ||
       statusData.status === STATUS_TYPES.COMMUTE_RETURN ||
-      statusData.status === STATUS_TYPES.BRIEFING)
+      statusData.status === STATUS_TYPES.BRIEFING ||
+      statusData.status === STATUS_TYPES.POST_ARRIVAL)
   ) {
     descEl.textContent = statusData.description;
   }
@@ -443,13 +444,14 @@ function updateLiveTick() {
     }
   }
 
-  // 4. Update map position & overlay during active motion (in flight or commute) or briefing countdown
+  // 4. Update map position & overlay during active motion (in flight or commute) or briefing/post-arrival countdown
   if (
     mapInitialized &&
     (statusData.status === STATUS_TYPES.IN_FLIGHT ||
       statusData.status === STATUS_TYPES.COMMUTE_DEPARTURE ||
       statusData.status === STATUS_TYPES.COMMUTE_RETURN ||
-      statusData.status === STATUS_TYPES.BRIEFING)
+      statusData.status === STATUS_TYPES.BRIEFING ||
+      statusData.status === STATUS_TYPES.POST_ARRIVAL)
   ) {
     updateMapWithStatus(statusData, true);
   }
@@ -502,6 +504,10 @@ async function updateStatusCard(statusData, now) {
     } else if (statusData.status === STATUS_TYPES.BRIEFING) {
       const depCity = statusData.cityHighlight || '공항';
       titleEl.innerHTML = `엄마는 <span class="status-city-highlight">${depCity}</span>에서 브리핑 중이에요`;
+    } else if (statusData.status === STATUS_TYPES.POST_ARRIVAL) {
+      const arrAirportLabel = statusData.cityHighlight || '공항';
+      const tail = statusData.postArrivalHeadlineTail || '에서 입국 수속 중이에요';
+      titleEl.innerHTML = `엄마는 <span class="status-city-highlight">${arrAirportLabel}</span>${tail}`;
     } else if (statusData.status === STATUS_TYPES.SPECIAL_DUTY && statusData.cityHighlight) {
       const tail = statusData.dutyHeadlineTail || ' 근무 중이에요';
       titleEl.innerHTML = `엄마는 <span class="status-city-highlight">${statusData.cityHighlight}</span>${tail}`;
@@ -549,6 +555,7 @@ async function updateStatusCard(statusData, now) {
 
   if (
     statusData.status === STATUS_TYPES.BRIEFING ||
+    statusData.status === STATUS_TYPES.POST_ARRIVAL ||
     statusData.status === STATUS_TYPES.COMMUTE_DEPARTURE ||
     statusData.status === STATUS_TYPES.COMMUTE_RETURN ||
     statusData.status === STATUS_TYPES.SPECIAL_DUTY
@@ -592,6 +599,8 @@ async function updateStatusCard(statusData, now) {
       weatherLabel.textContent = `${statusData.destCityName || '우리 집'} · 현재 날씨`;
     } else if (statusData.status === STATUS_TYPES.BRIEFING) {
       weatherLabel.textContent = `${statusData.destCityName || '출발 공항'} · 공항 현재 날씨`;
+    } else if (statusData.status === STATUS_TYPES.POST_ARRIVAL) {
+      weatherLabel.textContent = `${statusData.destCityName || '도착 공항'} · 공항 현재 날씨`;
     } else if (statusData.status === STATUS_TYPES.SPECIAL_DUTY) {
       weatherLabel.textContent = `${statusData.destCityName || '근무지'} · 현재 날씨`;
     } else if (statusData.status === STATUS_TYPES.OVERSEAS_STAY) {
@@ -653,6 +662,7 @@ function updateJourneyCard(now, statusData = null) {
       STATUS_TYPES.HOME,
       STATUS_TYPES.COMMUTE_DEPARTURE,
       STATUS_TYPES.BRIEFING,
+      STATUS_TYPES.POST_ARRIVAL,
       STATUS_TYPES.COMMUTE_RETURN,
       STATUS_TYPES.SPECIAL_DUTY
     ].includes(statusData.status)
@@ -694,7 +704,7 @@ function updateJourneyCard(now, statusData = null) {
           <div class="journey-info-item journey-dest-weather-item is-clickable" id="journey-dest-weather-trigger" role="button" tabindex="0" title="눌러서 일정 기간 전체 날씨 보기" aria-label="${destWeatherLabel} 전체 일정 예보 보기">
             <span class="info-label journey-weather-label-row">
               <span>${destWeatherLabel}</span>
-              <span class="journey-weather-more-hint">전체 보기 ↗</span>
+              <span class="journey-weather-more-hint">체류기간 전체 ↗</span>
             </span>
             <div class="info-value journey-weather-value" id="journey-dest-weather-value">
               <span class="journey-weather-loading">날씨 조회 중...</span>
