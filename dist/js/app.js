@@ -1,21 +1,21 @@
-import { initPwa } from './pwa.js?v=16';
+import { initPwa } from './pwa.js?v=17';
 /**
  * flying mom - Main Application Coordinator
  * Bootstraps modules, manages live clock ticker, weather updates,
  * lazy-loaded map, multi-tab sync, and mobile bottom navigation.
  */
 
-import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=16';
-import { getCurrentOrNextJourney } from './journey.js?v=16';
-import { fetchCurrentWeather, fetchDestinationWeather, clearWeatherCache } from './weather.js?v=16';
+import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=17';
+import { getCurrentOrNextJourney } from './journey.js?v=17';
+import { fetchCurrentWeather, fetchDestinationWeather, clearWeatherCache } from './weather.js?v=17';
 import { formatLocationTime, formatTzDateTime, formatMetaTime } from './timezone.js';
-import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=16';
-import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=16';
-import { initReportSection, renderReportSection } from './report.js?v=16';
-import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=16';
-import { initManagerListeners, openManagerModal } from './manager.js?v=16';
+import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=17';
+import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=17';
+import { initReportSection, renderReportSection } from './report.js?v=17';
+import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=17';
+import { initManagerListeners, openManagerModal } from './manager.js?v=17';
 import { initThemeSwitcher } from './theme.js';
-import { initKimCrewInteractive } from './kimcrew-interactive.js?v=16';
+import { initKimCrewInteractive } from './kimcrew-interactive.js?v=17';
 
 let liveClockInterval = null;
 let mapInitialized = false;

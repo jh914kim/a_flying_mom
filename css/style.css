@@ -4901,13 +4901,26 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   background-color: var(--color-primary);
 }
 
-/* World Map Collection */
+/* World Map Collection (Real OpenFreeMap + MapLibre GL + Leaflet) */
+.passport-title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary);
+}
+
+.report-summary-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .report-sub-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 8px;
 }
 
@@ -4922,80 +4935,116 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   color: var(--color-text-muted);
 }
 
-.report-world-canvas {
+.passport-map-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-passport-world {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-passport-world:hover {
+  background-color: var(--color-primary-light);
+  border-color: var(--color-primary);
+}
+
+.passport-map-canvas {
   width: 100%;
+  height: 290px;
   border-radius: var(--radius-md);
   overflow: hidden;
   border: 1px solid var(--color-border);
-  background-color: #e6f2fb;
+  background-color: #cde5f5;
+  position: relative;
+  z-index: 1;
 }
 
-.report-world-svg {
-  display: block;
-  width: 100%;
-  height: auto;
+@media (min-width: 720px) {
+  .passport-map-canvas {
+    height: 350px;
+  }
 }
 
-.report-world-ocean {
-  fill: #e3f1fc;
+.passport-map-home-icon,
+.passport-map-city-icon {
+  background: transparent;
+  border: none;
 }
 
-.report-world-grid {
-  stroke: rgba(100, 140, 180, 0.2);
-  stroke-width: 0.8;
-  stroke-dasharray: 3 4;
+.passport-home-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  border: 2.5px solid #10b981;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
 }
 
-.report-world-land {
-  fill: #fbfaf5;
-  stroke: #b9c9d4;
-  stroke-width: 1;
-  stroke-linejoin: round;
-}
-
-.report-world-arc {
-  fill: none;
-  stroke-width: 1.8;
-  stroke-dasharray: 4 3;
-  opacity: 0.72;
-  transition: opacity 0.2s ease, stroke-width 0.2s ease;
-}
-
-.report-world-arc.is-selected {
-  stroke-width: 3;
-  stroke-dasharray: none;
-  opacity: 1;
-}
-
-.report-world-pin {
+.passport-city-pin {
+  position: relative;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px 3px 5px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.96);
+  border: 1.8px solid var(--pin-accent, #1a73e8);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+  white-space: nowrap;
   cursor: pointer;
-  outline: none;
+  transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.report-world-pin-label {
-  font-size: 10.5px;
-  font-weight: 700;
-  fill: #1f2937;
-  paint-order: stroke;
-  stroke: #ffffff;
-  stroke-width: 3px;
-  stroke-linejoin: round;
-  pointer-events: none;
+.passport-city-pin:hover {
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
 }
 
-.report-world-pin-label.is-selected {
-  font-size: 12px;
-  fill: var(--color-primary);
+.passport-city-pin.is-selected {
+  transform: translate(-50%, -50%) scale(1.12);
+  background-color: var(--pin-accent, #1a73e8);
+  border-color: #ffffff;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.34);
 }
 
-.report-world-home-label {
-  font-size: 10px;
-  font-weight: 700;
-  fill: #047857;
-  paint-order: stroke;
-  stroke: #ffffff;
-  stroke-width: 2.5px;
-  pointer-events: none;
+.passport-pin-flag {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.passport-pin-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #1f2937;
+  line-height: 1.1;
+}
+
+.passport-city-pin.is-selected .passport-pin-label {
+  color: #ffffff;
+}
+
+.passport-map-popup {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #1f2937;
 }
 
 /* Passport Stamp Collection Cards */

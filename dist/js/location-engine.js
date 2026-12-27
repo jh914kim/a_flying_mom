@@ -3,10 +3,10 @@
  * Estimates current status, location, in-flight progress, and geodesic great-circle flight paths.
  */
 
-import { getAirport, isKoreaBase, GWACHEON_BASE, getHomeBase, calculateCommuteMinutes, getBriefingSettings } from './airports.js?v=16';
+import { getAirport, isKoreaBase, GWACHEON_BASE, getHomeBase, calculateCommuteMinutes, getBriefingSettings } from './airports.js?v=17';
 import { parseFlightTime, formatInTz } from './timezone.js';
-import { getAllSavedSchedules, getMonthSchedule } from './storage.js?v=16';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=16';
+import { getAllSavedSchedules, getMonthSchedule } from './storage.js?v=17';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=17';
 
 export const STATUS_TYPES = {
   UNKNOWN: 'UNKNOWN',

@@ -1,4 +1,4 @@
-import { initHomeManager } from './home-manager.js?v=16';
+import { initHomeManager } from './home-manager.js?v=17';
 /**
  * flying mom - Schedule Manager Modal & Editor
  * Fullscreen mobile responsive editor, photo OCR import, text paste parser,
@@ -16,14 +16,14 @@ import {
   exportFullBackup,
   validateFullBackup,
   importFullBackup
-} from './storage.js?v=16';
-import { searchAirports, getAirport } from './airports.js?v=16';
+} from './storage.js?v=17';
+import { searchAirports, getAirport } from './airports.js?v=17';
 import { parseFlightTime, formatInTz } from './timezone.js';
-import { recognizeSchedulePhoto, recognizeKoreanAirNewPhoto, parseScheduleText } from './ocr.js?v=16';
-import { refreshAllViews } from './app.js?v=16';
+import { recognizeSchedulePhoto, recognizeKoreanAirNewPhoto, parseScheduleText } from './ocr.js?v=17';
+import { refreshAllViews } from './app.js?v=17';
 import { applyTheme } from './theme.js';
-import { getSkdCodeInfo, isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=16';
-import { showToast, showConfirm } from './ui-feedback.js?v=16';
+import { getSkdCodeInfo, isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=17';
+import { showToast, showConfirm } from './ui-feedback.js?v=17';
 
 let currentEditingMonth = ''; // 'YYYY-MM'
 let flightRows = []; // [{ number, from, to, departure, arrival, isUncertain }]

@@ -30,7 +30,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="flying mom">
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=12">
-  <link rel="stylesheet" href="./css/style.css?v=16">
+  <link rel="stylesheet" href="./css/style.css?v=17">
 </head>
 <body>
 
@@ -334,8 +334,8 @@
 
     </div>
 
-    <!-- ⑦ Flight Report & Visited Cities Passport Stamp Collection -->
-    <section class="report-section" id="report-section" aria-label="비행 리포트 및 방문 도시 도장판">
+    <!-- ⑦ Mom's Flight Passport & Visited Cities Collection -->
+    <section class="report-section" id="report-section" aria-label="엄마의 비행 여권">
       <!-- Dynamically rendered by js/report.js -->
     </section>
 
@@ -366,13 +366,15 @@
       </svg>
       <span>달력</span>
     </button>
-    <button type="button" class="bottom-nav-item" id="nav-btn-report" aria-label="리포트">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"/>
-        <line x1="2" y1="12" x2="22" y2="12"/>
-        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+    <button type="button" class="bottom-nav-item" id="nav-btn-report" aria-label="여권">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="2.5" width="16" height="19" rx="2.5"/>
+        <circle cx="12" cy="10.5" r="3.6"/>
+        <line x1="8.5" y1="10.5" x2="15.5" y2="10.5"/>
+        <path d="M12 6.9a5.2 5.2 0 0 1 0 7.2 5.2 5.2 0 0 1 0-7.2z"/>
+        <line x1="9" y1="17.5" x2="15" y2="17.5"/>
       </svg>
-      <span>리포트</span>
+      <span>여권</span>
     </button>
     <button type="button" class="bottom-nav-item" id="nav-btn-manage" aria-label="관리">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -565,7 +567,7 @@
 
   <!-- Main ES Module Entry Point -->
   <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
-  <script type="module" src="./js/app.js?v=16"></script>
+  <script type="module" src="./js/app.js?v=17"></script>
 
   <!-- Home Location Registration Modal -->
   <div class="modal-overlay home-modal-overlay" id="home-modal" role="dialog" aria-modal="true" aria-hidden="true" style="display: none;">

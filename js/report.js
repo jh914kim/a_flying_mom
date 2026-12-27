@@ -1,19 +1,22 @@
 /**
- * flying mom - Flight Report & Visited Cities Passport Stamp Collection
+ * flying mom - Mom's Flight Passport (엄마의 비행 여권)
  *
- * Pure client-side analytics & world collection:
+ * Pure client-side analytics & interactive visited-world map:
  * - Monthly / Yearly / All-Time flight KPIs (flights, hours, distance km, Earth laps)
  * - Home vs. Overseas stay day ratio bar
- * - Korea/Pacific-centered SVG World Map with Great Circle arcs & interactive pins
+ * - Real OpenFreeMap + MapLibre GL + Leaflet interactive world map (identical crisp engine as main map)
+ *   with Great Circle routes, flag pins, world-wrap Pacific support, and zoom/pan controls
  * - Visited City Passport Stamps with country flags, local greetings, time difference & live local time
  */
 
-import { getAllSavedSchedules, getSavedMonths } from './storage.js?v=16';
-import { getAirport, isKoreaBase, calculateDistanceKm, getHomeBase } from './airports.js?v=16';
-import { getSortedFlightTimeline, interpolateGreatCircle } from './location-engine.js?v=16';
-import { extractJourneys } from './journey.js?v=16';
+import { getSavedMonths } from './storage.js?v=17';
+import { getAirport, isKoreaBase, calculateDistanceKm, getHomeBase } from './airports.js?v=17';
+import { getSortedFlightTimeline, generateGreatCirclePath } from './location-engine.js?v=17';
+import { extractJourneys } from './journey.js?v=17';
 import { formatInTz, formatTzDateTime } from './timezone.js';
-import { isSkdExceptionCode } from './skd-codes.js?v=16';
+import { isSkdExceptionCode } from './skd-codes.js?v=17';
+import { loadMapLibraries } from './map.js?v=17';
+import { CUSTOM_MAP_STYLE } from './map-style.js';
 import { NATURAL_EARTH_WORLD } from './natural-earth.js';
 import { getCurrentThemeConfig, onThemeChange } from './theme.js';
 
@@ -134,7 +137,7 @@ export function getTzOffsetDiffFromKorea(targetTz, now = new Date()) {
     };
 
     const diffMin = getOffsetMinutes(targetTz) - getOffsetMinutes(KOREA_TZ);
-    const diffHours = Math.round((diffMin / 60) * 2) / 2; // round to nearest 0.5h (e.g. India +5:30 -> -3.5h)
+    const diffHours = Math.round((diffMin / 60) * 2) / 2;
 
     if (diffHours === 0) {
       return { diffHours: 0, text: '시차 없음' };
@@ -174,13 +177,12 @@ export function computeFlightReport(options = {}) {
   const currentKstMonth = nowKstIso.slice(0, 7);
   const currentKstYear = nowKstIso.slice(0, 4);
 
-  const savedMonths = getSavedMonths(); // sorted ascending
+  const savedMonths = getSavedMonths();
   const savedYears = Array.from(new Set(savedMonths.map(m => m.slice(0, 4)))).sort();
 
   const targetMonth = options.targetMonth || currentKstMonth;
   const targetYear = options.targetYear || currentKstYear;
 
-  // Determine matching saved months for this scope
   let matchedMonths = [];
   if (scope === 'month') {
     matchedMonths = savedMonths.includes(targetMonth) ? [targetMonth] : [];
@@ -203,7 +205,7 @@ export function computeFlightReport(options = {}) {
     return true;
   });
 
-  // Deduplicate flights in case of overlapping month boundaries
+  // Deduplicate flights across month boundaries
   const seenFlightKeys = new Set();
   const flights = [];
   for (const f of realFlights) {
@@ -288,7 +290,6 @@ export function computeFlightReport(options = {}) {
     }
   }
 
-  // Sort visited cities: overseas first, then most visited, then most recently visited
   const visitedCities = Array.from(cityMap.values()).sort((a, b) => {
     if (a.isDomestic !== b.isDomestic) return a.isDomestic ? 1 : -1;
     if (b.visitCount !== a.visitCount) return b.visitCount - a.visitCount;
@@ -325,7 +326,6 @@ export function computeFlightReport(options = {}) {
   const roundedDistanceKm = Math.round(totalDistanceKm);
   const earthLaps = Number((roundedDistanceKm / EARTH_CIRCUMFERENCE_KM).toFixed(1));
 
-  // Build readable scope label
   let periodLabel = '전체 누적';
   if (scope === 'month') {
     const [y, m] = targetMonth.split('-');
@@ -363,116 +363,221 @@ export function computeFlightReport(options = {}) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Pacific / Korea-Centered SVG World Map Renderer
+// Real Interactive Vector World Map (OpenFreeMap + MapLibre GL + Leaflet)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SVG_W = 720;
-const SVG_H = 310;
-const LON_MIN = -30;
-const LON_SPAN = 360; // -30° .. +330° (Europe left, Korea center, Americas right)
-const LAT_MAX = 78;
-const LAT_MIN = -56;
+let passportMapInstance = null;
+let passportMapInitPromise = null;
+let passportMapLayers = [];
+let lastVisitedCities = [];
 
-function projectToSvg(lat, lng) {
-  let shiftedLng = lng;
-  while (shiftedLng < LON_MIN) shiftedLng += 360;
-  while (shiftedLng >= LON_MIN + 360) shiftedLng -= 360;
-
-  const x = ((shiftedLng - LON_MIN) / LON_SPAN) * SVG_W;
-  const clampedLat = Math.max(LAT_MIN, Math.min(LAT_MAX, lat));
-  const y = ((LAT_MAX - clampedLat) / (LAT_MAX - LAT_MIN)) * SVG_H;
-  return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+function clearPassportMapLayers() {
+  if (!passportMapInstance) return;
+  for (const layer of passportMapLayers) {
+    try {
+      passportMapInstance.removeLayer(layer);
+    } catch (_) {}
+  }
+  passportMapLayers = [];
 }
 
-let cachedLandPathsHtml = null;
+async function ensurePassportMapReady() {
+  if (passportMapInstance) {
+    passportMapInstance.invalidateSize();
+    return passportMapInstance;
+  }
+  if (passportMapInitPromise) {
+    return passportMapInitPromise;
+  }
 
-function getLandPathsHtml() {
-  if (cachedLandPathsHtml) return cachedLandPathsHtml;
+  passportMapInitPromise = (async () => {
+    const canvasEl = document.getElementById('passport-map-canvas');
+    if (!canvasEl) return null;
 
-  const paths = [];
-  for (const feature of NATURAL_EARTH_WORLD.features) {
-    const coords = feature?.geometry?.coordinates?.[0];
-    if (!Array.isArray(coords) || coords.length < 3) continue;
-    const pts = coords.map(([lng, lat]) => {
-      const [x, y] = projectToSvg(lat, lng);
-      return `${x},${y}`;
+    await loadMapLibraries();
+    if (!window.L) return null;
+
+    const L = window.L;
+    passportMapInstance = L.map('passport-map-canvas', {
+      center: [26, 128],
+      zoom: 2,
+      minZoom: 1,
+      maxZoom: 10,
+      zoomControl: false,
+      worldCopyJump: true,
+      attributionControl: false
     });
-    paths.push(`<polygon class="report-world-land" points="${pts.join(' ')}" />`);
-  }
-  cachedLandPathsHtml = paths.join('');
-  return cachedLandPathsHtml;
-}
 
-function buildGreatCircleSvgPath(fromLat, fromLng, toLat, toLng, steps = 28) {
-  const cmds = [];
-  let prevX = null;
-  for (let i = 0; i <= steps; i++) {
-    const f = i / steps;
-    const pt = interpolateGreatCircle([fromLat, fromLng], [toLat, toLng], f);
-    const [x, y] = projectToSvg(pt.lat, pt.lng);
-    if (prevX === null || Math.abs(x - prevX) > SVG_W * 0.45) {
-      cmds.push(`M ${x} ${y}`);
-    } else {
-      cmds.push(`L ${x} ${y}`);
+    L.control.zoom({ position: 'bottomright' }).addTo(passportMapInstance);
+
+    let vectorSuccess = false;
+    if (L.maplibreGL && window.maplibregl) {
+      try {
+        L.maplibreGL({
+          style: CUSTOM_MAP_STYLE
+        }).addTo(passportMapInstance);
+        vectorSuccess = true;
+      } catch (err) {
+        console.warn('Passport map vector layer fallback:', err);
+      }
     }
-    prevX = x;
-  }
-  return cmds.join(' ');
+
+    if (!vectorSuccess) {
+      canvasEl.style.backgroundColor = '#CDE5F5';
+      L.geoJSON(NATURAL_EARTH_WORLD, {
+        style: {
+          fillColor: '#F6F5EF',
+          weight: 1,
+          color: '#ABBFA9',
+          fillOpacity: 1
+        }
+      }).addTo(passportMapInstance);
+    }
+
+    return passportMapInstance;
+  })().finally(() => {
+    passportMapInitPromise = null;
+  });
+
+  return passportMapInitPromise;
 }
 
-function renderWorldCollectionSvg(visitedCities, selectedCityCode = null) {
+function createPassportHomeIcon(L) {
+  return L.divIcon({
+    className: 'passport-map-home-icon',
+    html: `<div class="passport-home-dot" title="우리 집 (한국)">🏠</div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14]
+  });
+}
+
+function createPassportCityIcon(L, city, isSelected, primaryColor) {
+  return L.divIcon({
+    className: 'passport-map-city-icon',
+    html: `
+      <div class="passport-city-pin ${isSelected ? 'is-selected' : ''}" style="--pin-accent: ${primaryColor};">
+        <span class="passport-pin-flag" aria-hidden="true">${city.flag}</span>
+        <span class="passport-pin-label">${city.city}</span>
+      </div>
+    `,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0]
+  });
+}
+
+function resetPassportMapCamera(visitedCities) {
+  if (!passportMapInstance || !window.L) return;
+  if (!visitedCities || visitedCities.length === 0) {
+    passportMapInstance.setView([26, 128], 2);
+    return;
+  }
+
+  // Check if all visited cities are near East/SE Asia (within reasonable longitude span)
+  const home = getHomeBase();
+  const allLats = [home.lat, ...visitedCities.map(c => c.lat)];
+  const allLngs = [home.lng, ...visitedCities.map(c => c.lng)];
+  const hasAmericas = visitedCities.some(c => c.lng < -30);
+  const hasEurope = visitedCities.some(c => c.lng > -30 && c.lng < 55);
+
+  if (!hasAmericas && !hasEurope) {
+    // Regional Asia/Oceania view fits cleanly
+    const bounds = window.L.latLngBounds(
+      [Math.min(...allLats) - 4, Math.min(...allLngs) - 6],
+      [Math.max(...allLats) + 4, Math.max(...allLngs) + 6]
+    );
+    passportMapInstance.fitBounds(bounds, { padding: [24, 24], maxZoom: 5 });
+  } else {
+    // Global view centered nicely around Korea/Asia so both Europe & Pacific routes are visible
+    passportMapInstance.setView([26, 128], 2);
+  }
+}
+
+async function syncPassportMap(visitedCities, selectedCode, cameraMode = 'keep') {
+  lastVisitedCities = visitedCities;
+  const map = await ensurePassportMapReady();
+  if (!map || !window.L) return;
+
+  const L = window.L;
   const theme = getCurrentThemeConfig();
   const primary = theme.primaryColor || '#1A73E8';
-  const arcColor = theme.flightPathColor || '#8AB4F8';
+  const arcColor = theme.flightPathColor || '#60A5FA';
   const home = getHomeBase();
-  const [hx, hy] = projectToSvg(home.lat, home.lng);
 
-  // Subtle graticule lines
-  const gridLines = [];
-  for (const lat of [-30, 0, 30, 60]) {
-    const [, gy] = projectToSvg(lat, 0);
-    gridLines.push(`<line class="report-world-grid" x1="0" y1="${gy}" x2="${SVG_W}" y2="${gy}" />`);
+  clearPassportMapLayers();
+
+  // 1. Draw Great Circle routes from home to each visited city
+  for (const c of visitedCities) {
+    const isSel = selectedCode === c.code;
+    const segments = generateGreatCirclePath([home.lat, home.lng], [c.lat, c.lng], 48);
+    for (const seg of segments) {
+      if (seg.length < 2) continue;
+      const poly = L.polyline(seg, {
+        color: isSel ? primary : arcColor,
+        weight: isSel ? 3.5 : 2.1,
+        opacity: selectedCode ? (isSel ? 0.98 : 0.32) : 0.82,
+        dashArray: isSel ? null : '5, 5'
+      }).addTo(map);
+      passportMapLayers.push(poly);
+    }
   }
 
-  // Flight arcs from Korea base to each visited city
-  const arcsHtml = visitedCities.map(c => {
-    const d = buildGreatCircleSvgPath(home.lat, home.lng, c.lat, c.lng);
-    const isSel = selectedCityCode === c.code;
-    return `<path class="report-world-arc ${isSel ? 'is-selected' : ''}" data-city-code="${c.code}" d="${d}" stroke="${isSel ? primary : arcColor}" />`;
-  }).join('');
+  // 2. Draw Korea home marker (+ world copies)
+  const homeIcon = createPassportHomeIcon(L);
+  for (const lngOffset of [0, -360, 360]) {
+    const hm = L.marker([home.lat, home.lng + lngOffset], {
+      icon: homeIcon,
+      zIndexOffset: 500
+    }).bindPopup(`<b>${home.name || '우리 집'}</b><br>출발 거점 (한국)`);
+    hm.addTo(map);
+    passportMapLayers.push(hm);
+  }
 
-  // City pins
-  const pinsHtml = visitedCities.map(c => {
-    const [cx, cy] = projectToSvg(c.lat, c.lng);
-    const isSel = selectedCityCode === c.code;
-    const r = isSel ? 7 : Math.min(6.5, 4 + Math.log2(c.visitCount + 1));
-    const labelY = cy < 26 ? cy + 16 : cy - 10;
-    return `
-      <g class="report-world-pin ${isSel ? 'is-selected' : ''}" data-city-code="${c.code}" role="button" tabindex="0" aria-label="${c.city} (${c.country}) ${c.visitCount}회 방문">
-        ${isSel ? `<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="${primary}" opacity="0.22" />` : ''}
-        <circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="${primary}" stroke="#ffffff" stroke-width="1.8" />
-        <text class="report-world-pin-label ${isSel ? 'is-selected' : ''}" x="${cx}" y="${labelY}" text-anchor="middle">${c.city}</text>
-      </g>
+  // 3. Draw visited city flag pins (+ world copies)
+  let selectedCityObj = null;
+  for (const c of visitedCities) {
+    const isSel = selectedCode === c.code;
+    if (isSel) selectedCityObj = c;
+
+    const icon = createPassportCityIcon(L, c, isSel, primary);
+    const popupHtml = `
+      <div class="passport-map-popup">
+        <strong>${c.flag} ${c.city} (${c.code})</strong><br>
+        <span>${c.country} · ${c.visitCount}회 방문</span><br>
+        <span>"${c.greeting.native}" (${c.greeting.pron})</span><br>
+        <span>🕒 ${c.localTimeStr} · ${c.tzDiffText}</span>
+      </div>
     `;
-  }).join('');
 
-  return `
-    <svg viewBox="0 0 ${SVG_W} ${SVG_H}" class="report-world-svg" role="img" aria-label="엄마가 다녀온 나라들 세계 지도">
-      <rect class="report-world-ocean" x="0" y="0" width="${SVG_W}" height="${SVG_H}" rx="12" />
-      ${gridLines.join('')}
-      ${getLandPathsHtml()}
-      <g class="report-world-arcs">${arcsHtml}</g>
-      <g class="report-world-home-pin">
-        <circle cx="${hx}" cy="${hy}" r="5" fill="#10b981" stroke="#ffffff" stroke-width="1.8" />
-        <text class="report-world-home-label" x="${hx}" y="${hy + 15}" text-anchor="middle">한국</text>
-      </g>
-      <g class="report-world-pins">${pinsHtml}</g>
-    </svg>
-  `;
+    for (const lngOffset of [0, -360, 360]) {
+      const marker = L.marker([c.lat, c.lng + lngOffset], {
+        icon,
+        zIndexOffset: isSel ? 1200 : 700
+      });
+      marker.bindPopup(popupHtml);
+      marker.on('click', () => {
+        selectedCityCode = selectedCityCode === c.code ? null : c.code;
+        renderReportSection({ cameraMode: selectedCityCode ? 'focus' : 'fit' });
+      });
+      marker.addTo(map);
+      passportMapLayers.push(marker);
+    }
+  }
+
+  // 4. Camera update
+  setTimeout(() => {
+    if (!passportMapInstance) return;
+    passportMapInstance.invalidateSize();
+    if (cameraMode === 'focus' && selectedCityObj) {
+      const targetZoom = Math.max(4, Math.min(5, passportMapInstance.getZoom() || 4));
+      passportMapInstance.setView([selectedCityObj.lat, selectedCityObj.lng], targetZoom, { animate: true });
+    } else if (cameraMode === 'fit') {
+      resetPassportMapCamera(visitedCities);
+    }
+  }, 60);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Interactive UI Controller
+// Interactive UI Controller (Persistent Map Scaffold)
 // ─────────────────────────────────────────────────────────────────────────────
 
 let currentScope = 'month';
@@ -480,6 +585,8 @@ let currentTargetMonth = null;
 let currentTargetYear = null;
 let selectedCityCode = null;
 let reportInitialized = false;
+let scaffoldMounted = false;
+let mapAutoFittedOnce = false;
 
 function shiftMonthStr(ym, delta) {
   const [y, m] = ym.split('-').map(Number);
@@ -514,21 +621,54 @@ function ensureDefaultTargets() {
   }
 }
 
+function ensurePassportScaffold(container) {
+  if (scaffoldMounted && document.getElementById('passport-map-canvas')) {
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="report-card">
+      <div id="passport-header-slot"></div>
+      <div id="passport-empty-slot"></div>
+      <div id="passport-summary-slot"></div>
+      <div class="report-world-box" id="passport-map-box" style="display: none;">
+        <div class="report-sub-header">
+          <h3 class="report-sub-title">🗺️ 엄마가 다녀온 나라들</h3>
+          <div class="passport-map-actions">
+            <span class="report-sub-hint">지도를 확대·이동하거나 도장을 눌러보세요</span>
+            <button type="button" class="btn-passport-world" id="btn-passport-map-world" title="방문한 나라 전체 보기" aria-label="방문한 나라 전체 보기">전체 보기</button>
+          </div>
+        </div>
+        <div class="passport-map-canvas" id="passport-map-canvas"></div>
+      </div>
+      <div id="passport-stamps-slot"></div>
+    </div>
+  `;
+
+  document.getElementById('btn-passport-map-world')?.addEventListener('click', () => {
+    selectedCityCode = null;
+    renderReportSection({ cameraMode: 'fit' });
+  });
+
+  scaffoldMounted = true;
+}
+
 export function initReportSection() {
   if (reportInitialized) return;
   reportInitialized = true;
 
   onThemeChange(() => {
-    renderReportSection();
+    renderReportSection({ cameraMode: 'keep' });
   });
 
-  renderReportSection();
+  renderReportSection({ cameraMode: 'fit' });
 }
 
-export function renderReportSection() {
+export function renderReportSection(options = {}) {
   const container = document.getElementById('report-section');
   if (!container) return;
 
+  ensurePassportScaffold(container);
   ensureDefaultTargets();
 
   const report = computeFlightReport({
@@ -538,132 +678,32 @@ export function renderReportSection() {
     now: new Date()
   });
 
-  // Clear selected city if it does not exist in current report view
   if (selectedCityCode && !report.visitedCities.some(c => c.code === selectedCityCode)) {
     selectedCityCode = null;
   }
 
   const showPeriodNav = currentScope === 'month' || currentScope === 'year';
 
-  const earthText = report.earthLaps >= 0.1
-    ? `지구 약 ${report.earthLaps}바퀴`
-    : (report.totalDistanceKm > 0 ? '하늘길 기록 중' : '-');
-
-  const flightsSub = report.totalFlights > 0
-    ? `국제선 ${report.internationalFlights} · 국내선 ${report.domesticFlights}`
-    : '등록된 비행 없음';
-
-  const citySub = report.uniqueCountryCount > 0
-    ? `해외 ${report.uniqueCountryCount}개국 방문`
-    : (report.uniqueCityCount > 0 ? '국내 도시 방문' : '여권 도장 대기 중');
-
-  const bodyHtml = !report.hasData
-    ? `
-      <div class="report-empty-box">
-        <div class="report-empty-icon" aria-hidden="true">🛂</div>
-        <p class="report-empty-title">${report.periodLabel} 비행 기록이 아직 없어요</p>
-        <p class="subtext">스케줄 관리에서 비행 일정을 등록하면 비행 통계와 엄마가 다녀온 나라 도장판이 자동으로 채워집니다.</p>
-      </div>
-    `
-    : `
-      <!-- 4 KPI Summary Cards -->
-      <div class="report-kpi-grid">
-        <div class="report-kpi-card">
-          <span class="report-kpi-label">총 비행 편수</span>
-          <strong class="report-kpi-value">${report.totalFlights}<span class="report-kpi-unit">편</span></strong>
-          <span class="report-kpi-sub">${flightsSub}</span>
-        </div>
-        <div class="report-kpi-card">
-          <span class="report-kpi-label">총 비행 시간</span>
-          <strong class="report-kpi-value">${report.totalDurationText}</strong>
-          <span class="report-kpi-sub">실제 비행 구간 합산</span>
-        </div>
-        <div class="report-kpi-card">
-          <span class="report-kpi-label">총 비행 거리</span>
-          <strong class="report-kpi-value">${report.totalDistanceKm.toLocaleString()}<span class="report-kpi-unit">km</span></strong>
-          <span class="report-kpi-sub">🌍 ${earthText}</span>
-        </div>
-        <div class="report-kpi-card">
-          <span class="report-kpi-label">방문 도시 · 국가</span>
-          <strong class="report-kpi-value">${report.uniqueCityCount}<span class="report-kpi-unit">곳</span></strong>
-          <span class="report-kpi-sub">${citySub}</span>
-        </div>
-      </div>
-
-      <!-- Home vs. Overseas Stay Ratio Bar -->
-      ${report.totalCalendarDays > 0 ? `
-      <div class="report-ratio-box">
-        <div class="report-ratio-header">
-          <span class="report-ratio-title">집 · 비행/해외 체류 비율</span>
-          <span class="report-ratio-meta">등록 ${report.totalCalendarDays}일 기준</span>
-        </div>
-        <div class="report-ratio-bar" role="img" aria-label="집 ${report.homeDays}일 (${report.homePercent}%), 비행 및 해외 체류 ${report.awayDays}일 (${report.awayPercent}%)">
-          <div class="report-ratio-fill-home" style="width: ${report.homePercent}%;"></div>
-          <div class="report-ratio-fill-away" style="width: ${report.awayPercent}%;"></div>
-        </div>
-        <div class="report-ratio-legend">
-          <span class="report-legend-home"><i class="ratio-dot dot-home"></i>우리 집 · 한국 <strong>${report.homeDays}일</strong> (${report.homePercent}%)</span>
-          <span class="report-legend-away"><i class="ratio-dot dot-away"></i>비행 · 해외 체류 <strong>${report.awayDays}일</strong> (${report.awayPercent}%)</span>
-        </div>
-      </div>
-      ` : ''}
-
-      <!-- World Map Collection -->
-      ${report.visitedCities.length > 0 ? `
-      <div class="report-world-box">
-        <div class="report-sub-header">
-          <h3 class="report-sub-title">🗺️ 엄마가 다녀온 나라들</h3>
-          <span class="report-sub-hint">도시 핀이나 도장 카드를 눌러 항로를 강조해 보세요</span>
-        </div>
-        <div class="report-world-canvas" id="report-world-canvas">
-          ${renderWorldCollectionSvg(report.visitedCities, selectedCityCode)}
-        </div>
-      </div>
-
-      <!-- Passport Stamp Collection Grid -->
-      <div class="report-stamps-box">
-        <div class="report-sub-header">
-          <h3 class="report-sub-title">🛂 방문 도시 여권 도장판</h3>
-          <span class="report-sub-hint">${report.visitedCities.length}개 도시 수집</span>
-        </div>
-        <div class="report-stamps-grid">
-          ${report.visitedCities.map(c => {
-            const isSel = selectedCityCode === c.code;
-            return `
-              <button type="button" class="passport-stamp-card ${isSel ? 'is-selected' : ''}" data-stamp-code="${c.code}">
-                <div class="stamp-card-top">
-                  <span class="stamp-flag" aria-hidden="true">${c.flag}</span>
-                  <div class="stamp-city-meta">
-                    <span class="stamp-city-name">${c.city}</span>
-                    <span class="stamp-country-code">${c.country || ''} · ${c.code}</span>
-                  </div>
-                  <span class="stamp-count-seal">${c.visitCount}회</span>
-                </div>
-                <div class="stamp-greeting-box">
-                  <span class="stamp-greeting-native">"${c.greeting.native}"</span>
-                  <span class="stamp-greeting-pron">${c.greeting.pron} · ${c.greeting.meaning}</span>
-                </div>
-                <div class="stamp-card-footer">
-                  <span class="stamp-tz-pill">🕒 ${c.localTimeStr} · ${c.tzDiffText}</span>
-                  <span class="stamp-dist-text">${c.distanceFromSeoulKm.toLocaleString()} km</span>
-                </div>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      </div>
-      ` : ''}
-    `;
-
-  container.innerHTML = `
-    <div class="report-card">
+  // 1. Header Slot
+  const headerSlot = document.getElementById('passport-header-slot');
+  if (headerSlot) {
+    headerSlot.innerHTML = `
       <div class="report-header">
         <div class="report-title-group">
-          <h2 class="report-main-title">비행 리포트 · 여권 도장판</h2>
+          <span class="passport-title-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="2.5" width="16" height="19" rx="2.5"/>
+              <circle cx="12" cy="10.5" r="3.5"/>
+              <line x1="8.5" y1="10.5" x2="15.5" y2="10.5"/>
+              <path d="M12 7a5 5 0 0 1 0 7 5 5 0 0 1 0-7z"/>
+              <line x1="9" y1="17.5" x2="15" y2="17.5"/>
+            </svg>
+          </span>
+          <h2 class="report-main-title">엄마의 비행 여권</h2>
           <span class="report-period-badge">${report.periodLabel}</span>
         </div>
         <div class="report-controls">
-          <div class="report-scope-tabs" role="tablist" aria-label="리포트 기간 선택">
+          <div class="report-scope-tabs" role="tablist" aria-label="여권 기록 기간 선택">
             <button type="button" role="tab" class="report-scope-tab ${currentScope === 'month' ? 'is-active' : ''}" data-report-scope="month" aria-selected="${currentScope === 'month'}">월간</button>
             <button type="button" role="tab" class="report-scope-tab ${currentScope === 'year' ? 'is-active' : ''}" data-report-scope="year" aria-selected="${currentScope === 'year'}">연간</button>
             <button type="button" role="tab" class="report-scope-tab ${currentScope === 'all' ? 'is-active' : ''}" data-report-scope="all" aria-selected="${currentScope === 'all'}">전체</button>
@@ -684,64 +724,172 @@ export function renderReportSection() {
           ` : ''}
         </div>
       </div>
-      ${bodyHtml}
-    </div>
-  `;
+    `;
 
-  // Bind scope tabs
-  container.querySelectorAll('[data-report-scope]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const nextScope = btn.getAttribute('data-report-scope');
-      if (nextScope && nextScope !== currentScope) {
-        currentScope = nextScope;
-        selectedCityCode = null;
-        renderReportSection();
+    headerSlot.querySelectorAll('[data-report-scope]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextScope = btn.getAttribute('data-report-scope');
+        if (nextScope && nextScope !== currentScope) {
+          currentScope = nextScope;
+          selectedCityCode = null;
+          renderReportSection({ cameraMode: 'fit' });
+        }
+      });
+    });
+
+    headerSlot.querySelector('#btn-report-prev')?.addEventListener('click', () => {
+      if (currentScope === 'month') {
+        currentTargetMonth = shiftMonthStr(currentTargetMonth, -1);
+      } else if (currentScope === 'year') {
+        currentTargetYear = String(parseInt(currentTargetYear, 10) - 1);
       }
+      selectedCityCode = null;
+      renderReportSection({ cameraMode: 'fit' });
     });
-  });
 
-  // Bind period prev/next
-  container.querySelector('#btn-report-prev')?.addEventListener('click', () => {
-    if (currentScope === 'month') {
-      currentTargetMonth = shiftMonthStr(currentTargetMonth, -1);
-    } else if (currentScope === 'year') {
-      currentTargetYear = String(parseInt(currentTargetYear, 10) - 1);
-    }
-    selectedCityCode = null;
-    renderReportSection();
-  });
-
-  container.querySelector('#btn-report-next')?.addEventListener('click', () => {
-    if (currentScope === 'month') {
-      currentTargetMonth = shiftMonthStr(currentTargetMonth, 1);
-    } else if (currentScope === 'year') {
-      currentTargetYear = String(parseInt(currentTargetYear, 10) + 1);
-    }
-    selectedCityCode = null;
-    renderReportSection();
-  });
-
-  // Interactive city selection (sync map pins <-> stamp cards)
-  const toggleCitySelection = (code) => {
-    selectedCityCode = selectedCityCode === code ? null : code;
-    renderReportSection();
-  };
-
-  container.querySelectorAll('[data-stamp-code]').forEach(card => {
-    card.addEventListener('click', () => {
-      toggleCitySelection(card.getAttribute('data-stamp-code'));
-    });
-  });
-
-  container.querySelectorAll('.report-world-pin').forEach(pin => {
-    pin.addEventListener('click', () => {
-      toggleCitySelection(pin.getAttribute('data-city-code'));
-    });
-    pin.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        toggleCitySelection(pin.getAttribute('data-city-code'));
+    headerSlot.querySelector('#btn-report-next')?.addEventListener('click', () => {
+      if (currentScope === 'month') {
+        currentTargetMonth = shiftMonthStr(currentTargetMonth, 1);
+      } else if (currentScope === 'year') {
+        currentTargetYear = String(parseInt(currentTargetYear, 10) + 1);
       }
+      selectedCityCode = null;
+      renderReportSection({ cameraMode: 'fit' });
     });
-  });
+  }
+
+  const emptySlot = document.getElementById('passport-empty-slot');
+  const summarySlot = document.getElementById('passport-summary-slot');
+  const mapBox = document.getElementById('passport-map-box');
+  const stampsSlot = document.getElementById('passport-stamps-slot');
+
+  if (!report.hasData) {
+    if (emptySlot) {
+      emptySlot.innerHTML = `
+        <div class="report-empty-box">
+          <div class="report-empty-icon" aria-hidden="true">🛂</div>
+          <p class="report-empty-title">${report.periodLabel} 비행 여권 도장이 아직 없어요</p>
+          <p class="subtext">스케줄 관리에서 비행 일정을 등록하면 엄마의 비행 기록과 다녀온 나라 여권 도장이 자동으로 채워집니다.</p>
+        </div>
+      `;
+    }
+    if (summarySlot) summarySlot.innerHTML = '';
+    if (mapBox) mapBox.style.display = 'none';
+    if (stampsSlot) stampsSlot.innerHTML = '';
+    return;
+  }
+
+  if (emptySlot) emptySlot.innerHTML = '';
+
+  const earthText = report.earthLaps >= 0.1
+    ? `지구 약 ${report.earthLaps}바퀴`
+    : (report.totalDistanceKm > 0 ? '하늘길 기록 중' : '-');
+
+  const flightsSub = `국제선 ${report.internationalFlights} · 국내선 ${report.domesticFlights}`;
+  const citySub = report.uniqueCountryCount > 0
+    ? `해외 ${report.uniqueCountryCount}개국 방문`
+    : (report.uniqueCityCount > 0 ? '국내 도시 방문' : '여권 도장 대기 중');
+
+  // 2. KPI + Ratio Bar Slot
+  if (summarySlot) {
+    summarySlot.innerHTML = `
+      <div class="report-summary-stack">
+        <div class="report-kpi-grid">
+          <div class="report-kpi-card">
+            <span class="report-kpi-label">총 비행 편수</span>
+            <strong class="report-kpi-value">${report.totalFlights}<span class="report-kpi-unit">편</span></strong>
+            <span class="report-kpi-sub">${flightsSub}</span>
+          </div>
+          <div class="report-kpi-card">
+            <span class="report-kpi-label">총 비행 시간</span>
+            <strong class="report-kpi-value">${report.totalDurationText}</strong>
+            <span class="report-kpi-sub">실제 비행 구간 합산</span>
+          </div>
+          <div class="report-kpi-card">
+            <span class="report-kpi-label">총 비행 거리</span>
+            <strong class="report-kpi-value">${report.totalDistanceKm.toLocaleString()}<span class="report-kpi-unit">km</span></strong>
+            <span class="report-kpi-sub">🌍 ${earthText}</span>
+          </div>
+          <div class="report-kpi-card">
+            <span class="report-kpi-label">모은 여권 도장</span>
+            <strong class="report-kpi-value">${report.uniqueCityCount}<span class="report-kpi-unit">곳</span></strong>
+            <span class="report-kpi-sub">${citySub}</span>
+          </div>
+        </div>
+
+        ${report.totalCalendarDays > 0 ? `
+        <div class="report-ratio-box">
+          <div class="report-ratio-header">
+            <span class="report-ratio-title">집 · 비행/해외 체류 비율</span>
+            <span class="report-ratio-meta">등록 ${report.totalCalendarDays}일 기준</span>
+          </div>
+          <div class="report-ratio-bar" role="img" aria-label="집 ${report.homeDays}일 (${report.homePercent}%), 비행 및 해외 체류 ${report.awayDays}일 (${report.awayPercent}%)">
+            <div class="report-ratio-fill-home" style="width: ${report.homePercent}%;"></div>
+            <div class="report-ratio-fill-away" style="width: ${report.awayPercent}%;"></div>
+          </div>
+          <div class="report-ratio-legend">
+            <span class="report-legend-home"><i class="ratio-dot dot-home"></i>우리 집 · 한국 <strong>${report.homeDays}일</strong> (${report.homePercent}%)</span>
+            <span class="report-legend-away"><i class="ratio-dot dot-away"></i>비행 · 해외 체류 <strong>${report.awayDays}일</strong> (${report.awayPercent}%)</span>
+          </div>
+        </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  // 3. Real Interactive World Map Box
+  if (report.visitedCities.length > 0) {
+    if (mapBox) mapBox.style.display = 'block';
+    const cameraMode = options.cameraMode || (!mapAutoFittedOnce ? 'fit' : 'keep');
+    mapAutoFittedOnce = true;
+    syncPassportMap(report.visitedCities, selectedCityCode, cameraMode);
+
+    // 4. Passport Stamps Grid
+    if (stampsSlot) {
+      stampsSlot.innerHTML = `
+        <div class="report-stamps-box">
+          <div class="report-sub-header">
+            <h3 class="report-sub-title">🛂 방문 도시 여권 도장판</h3>
+            <span class="report-sub-hint">${report.visitedCities.length}개 도시 수집</span>
+          </div>
+          <div class="report-stamps-grid">
+            ${report.visitedCities.map(c => {
+              const isSel = selectedCityCode === c.code;
+              return `
+                <button type="button" class="passport-stamp-card ${isSel ? 'is-selected' : ''}" data-stamp-code="${c.code}">
+                  <div class="stamp-card-top">
+                    <span class="stamp-flag" aria-hidden="true">${c.flag}</span>
+                    <div class="stamp-city-meta">
+                      <span class="stamp-city-name">${c.city}</span>
+                      <span class="stamp-country-code">${c.country || ''} · ${c.code}</span>
+                    </div>
+                    <span class="stamp-count-seal">${c.visitCount}회</span>
+                  </div>
+                  <div class="stamp-greeting-box">
+                    <span class="stamp-greeting-native">"${c.greeting.native}"</span>
+                    <span class="stamp-greeting-pron">${c.greeting.pron} · ${c.greeting.meaning}</span>
+                  </div>
+                  <div class="stamp-card-footer">
+                    <span class="stamp-tz-pill">🕒 ${c.localTimeStr} · ${c.tzDiffText}</span>
+                    <span class="stamp-dist-text">${c.distanceFromSeoulKm.toLocaleString()} km</span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      stampsSlot.querySelectorAll('[data-stamp-code]').forEach(card => {
+        card.addEventListener('click', () => {
+          const code = card.getAttribute('data-stamp-code');
+          selectedCityCode = selectedCityCode === code ? null : code;
+          renderReportSection({ cameraMode: selectedCityCode ? 'focus' : 'fit' });
+        });
+      });
+    }
+  } else {
+    if (mapBox) mapBox.style.display = 'none';
+    if (stampsSlot) stampsSlot.innerHTML = '';
+  }
 }
