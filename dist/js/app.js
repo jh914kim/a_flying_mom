@@ -1,23 +1,23 @@
-import { initPwa } from './pwa.js?v=23';
+import { initPwa } from './pwa.js?v=24';
 /**
  * flying mom - Main Application Coordinator
  * Bootstraps modules, manages live clock ticker, weather updates,
  * lazy-loaded map, multi-tab sync, and mobile bottom navigation.
  */
 
-import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=23';
-import { getCurrentOrNextJourney } from './journey.js?v=23';
-import { fetchCurrentWeather, fetchDestinationWeather, fetchDestinationStayForecast, clearWeatherCache } from './weather.js?v=23';
+import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=24';
+import { getCurrentOrNextJourney } from './journey.js?v=24';
+import { fetchCurrentWeather, fetchDestinationWeather, fetchDestinationStayForecast, clearWeatherCache } from './weather.js?v=24';
 import { formatLocationTime, formatTzDateTime, formatMetaTime, formatInTz } from './timezone.js';
-import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=23';
-import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=23';
-import { initReportSection, renderReportSection } from './report.js?v=23';
-import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=23';
-import { initManagerListeners, openManagerModal } from './manager.js?v=23';
+import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=24';
+import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=24';
+import { initReportSection, renderReportSection } from './report.js?v=24';
+import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=24';
+import { initManagerListeners, openManagerModal } from './manager.js?v=24';
 import { initThemeSwitcher } from './theme.js';
-import { initKimCrewInteractive } from './kimcrew-interactive.js?v=23';
-import { checkAndImportShareHash } from './qr-share.js?v=23';
-import { computeReturnCountdown, initFlightTrackerModal, parseTrackableFlightNumber, renderFlightNumberChipsHtml } from './flight-tracker.js?v=23';
+import { initKimCrewInteractive } from './kimcrew-interactive.js?v=24';
+import { checkAndImportShareHash } from './qr-share.js?v=24';
+import { computeReturnCountdown, initFlightTrackerModal, parseTrackableFlightNumber, renderFlightNumberChipsHtml } from './flight-tracker.js?v=24';
 
 let liveClockInterval = null;
 let mapInitialized = false;
@@ -502,7 +502,7 @@ function updateStatusReturnAndTrackBar(statusData, now) {
       const from = targetFlight.from || '';
       const to = targetFlight.to || '';
       const route = from && to ? `${from}→${to}` : '';
-      const prefix = activeFlight ? '📡 실시간 추적' : '📡 다음 편 조회';
+      const prefix = activeFlight ? '📡 실시간 추적' : '📡 실시간 조회';
       trackSlotEl.innerHTML = `<button type="button" class="flight-track-chip is-status-pill" data-track-flight="${num}" data-track-from="${from}" data-track-to="${to}" data-track-route="${route}" title="${num} 실시간 운항 정보 보기">${prefix} · <strong>${num}</strong><span class="flight-track-chip-arrow" aria-hidden="true">↗</span></button>`;
       trackSlotEl.style.display = 'inline-flex';
       hasTrackFlight = true;
