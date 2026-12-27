@@ -5097,6 +5097,8 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
 }
 
 .passport-stamp-card {
+  position: relative;
+  overflow: hidden;
   text-align: left;
   width: 100%;
   background-color: var(--color-surface);
@@ -5110,10 +5112,33 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease, opacity 0.16s ease;
 }
 
+.passport-stamp-card.is-stamped {
+  background:
+    radial-gradient(circle at 86% 18%, rgba(180, 155, 110, 0.08) 0%, transparent 48%),
+    linear-gradient(180deg, #fffdf7 0%, #faf5e8 100%);
+  border: 1.5px solid #e2d6bc;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65), 0 1px 3px rgba(92, 74, 42, 0.06);
+}
+
+.passport-stamp-card.is-stamped::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(139, 115, 76, 0.11) 0.75px, transparent 0.75px);
+  background-size: 12px 12px;
+  opacity: 0.45;
+}
+
 .passport-stamp-card:hover {
   border-color: var(--color-primary);
   background-color: var(--color-bg);
   transform: translateY(-1px);
+}
+
+.passport-stamp-card.is-stamped:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 4px 12px rgba(92, 74, 42, 0.12);
 }
 
 .passport-stamp-card.is-selected {
@@ -5121,6 +5146,12 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   border-color: var(--color-primary);
   background-color: var(--color-primary-light);
   box-shadow: var(--shadow-sm);
+}
+
+.passport-stamp-card.is-stamped.is-selected {
+  background: linear-gradient(180deg, #fffbf0 0%, #f5ecd6 100%);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.18), 0 4px 12px rgba(92, 74, 42, 0.14);
 }
 
 .passport-stamp-card.is-planned {
@@ -5144,9 +5175,16 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
 }
 
 .stamp-card-top {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 9px;
+  min-height: 60px;
+}
+
+.passport-stamp-card.is-planned .stamp-card-top {
+  min-height: 0;
 }
 
 .stamp-flag {
@@ -5176,6 +5214,34 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   color: var(--color-text-sub);
 }
 
+.passport-ink-stamp {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--stamp-ink, #1e3a8a);
+  opacity: 0.86;
+  mix-blend-mode: multiply;
+  transform: rotate(var(--stamp-rot, -6deg));
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  filter: drop-shadow(0 0.5px 0 rgba(0, 0, 0, 0.08));
+  margin: -4px -3px -4px 2px;
+  user-select: none;
+  pointer-events: none;
+}
+
+.passport-ink-svg {
+  display: block;
+  overflow: visible;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+}
+
+.passport-stamp-card.is-stamped:hover .passport-ink-stamp,
+.passport-stamp-card.is-stamped.is-selected .passport-ink-stamp {
+  opacity: 0.96;
+  transform: rotate(calc(var(--stamp-rot, -6deg) * 0.65)) scale(1.05);
+}
+
 .stamp-count-seal {
   flex-shrink: 0;
   font-size: 0.72rem;
@@ -5196,6 +5262,8 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
 }
 
 .stamp-greeting-box {
+  position: relative;
+  z-index: 1;
   background-color: var(--color-bg);
   border-radius: var(--radius-sm);
   padding: 7px 10px;
@@ -5204,8 +5272,13 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   gap: 2px;
 }
 
+.passport-stamp-card.is-stamped .stamp-greeting-box {
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(212, 198, 168, 0.55);
+}
+
 .passport-stamp-card.is-selected .stamp-greeting-box {
-  background-color: rgba(255, 255, 255, 0.78);
+  background-color: rgba(255, 255, 255, 0.85);
 }
 
 .stamp-greeting-native {

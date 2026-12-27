@@ -9,13 +9,13 @@
  * - Visited City Passport Stamps with country flags, local greetings, time difference & live local time
  */
 
-import { getSavedMonths } from './storage.js?v=21';
-import { getAirport, isKoreaBase, calculateDistanceKm, getHomeBase } from './airports.js?v=21';
-import { getSortedFlightTimeline, generateGreatCirclePath } from './location-engine.js?v=21';
-import { extractJourneys } from './journey.js?v=21';
+import { getSavedMonths } from './storage.js?v=22';
+import { getAirport, isKoreaBase, calculateDistanceKm, getHomeBase } from './airports.js?v=22';
+import { getSortedFlightTimeline, generateGreatCirclePath } from './location-engine.js?v=22';
+import { extractJourneys } from './journey.js?v=22';
 import { formatInTz, formatTzDateTime } from './timezone.js';
-import { isSkdExceptionCode } from './skd-codes.js?v=21';
-import { loadMapLibraries } from './map.js?v=21';
+import { isSkdExceptionCode } from './skd-codes.js?v=22';
+import { loadMapLibraries } from './map.js?v=22';
 import { CUSTOM_MAP_STYLE } from './map-style.js';
 import { NATURAL_EARTH_WORLD } from './natural-earth.js';
 import { getCurrentThemeConfig, onThemeChange } from './theme.js';
@@ -278,6 +278,7 @@ export function computeFlightReport(options = {}) {
           city: cityName,
           fullCity: arrAp.city,
           country,
+          countryEn: arrAp.countryEn || '',
           lat: arrAp.lat,
           lng: arrAp.lng,
           tz: arrAp.tz || KOREA_TZ,
@@ -288,6 +289,7 @@ export function computeFlightReport(options = {}) {
           plannedCount: 0,
           isPlannedOnly: true,
           lastVisitedDate: arrKstDate,
+          lastCompletedDate: null,
           nextPlannedDate: null,
           distanceFromSeoulKm: distFromSeoul,
           tzDiffHours: tzInfo.diffHours,
@@ -302,6 +304,9 @@ export function computeFlightReport(options = {}) {
       if (isCompletedFlight) {
         entry.completedCount += 1;
         entry.isPlannedOnly = false;
+        if (!entry.lastCompletedDate || arrKstDate > entry.lastCompletedDate) {
+          entry.lastCompletedDate = arrKstDate;
+        }
       } else {
         entry.plannedCount += 1;
         if (!entry.nextPlannedDate || arrKstDate < entry.nextPlannedDate) {
@@ -712,6 +717,107 @@ export function initReportSection() {
   renderReportSection({ cameraMode: 'fit' });
 }
 
+const STAMP_MONTHS_EN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const STAMP_INK_PALETTE = [
+  '#b91c1c', // Crimson Red
+  '#1e3a8a', // Passport Navy
+  '#0f766e', // Deep Emerald
+  '#6d28d9', // Royal Violet
+  '#9a3412'  // Terracotta Burgundy
+];
+const STAMP_ROTATIONS = [-8, -5, 5, -6, 7, -4, 6];
+
+function hashCityCode(code) {
+  let h = 0;
+  const s = String(code || 'XXX');
+  for (let i = 0; i < s.length; i++) {
+    h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  }
+  return h;
+}
+
+function formatPassportStampDate(isoDate) {
+  if (!isoDate || typeof isoDate !== 'string' || isoDate.length < 10) return 'ARRIVED';
+  const [y, m, d] = isoDate.slice(0, 10).split('-');
+  const mon = STAMP_MONTHS_EN[(parseInt(m, 10) || 1) - 1] || 'JAN';
+  return `${d} ${mon} ${y}`;
+}
+
+function renderPassportInkStampSvg(city) {
+  const hash = hashCityCode(city.code);
+  const shapeIdx = hash % 4;
+  const inkColor = STAMP_INK_PALETTE[hash % STAMP_INK_PALETTE.length];
+  const angle = STAMP_ROTATIONS[hash % STAMP_ROTATIONS.length];
+  const dateText = formatPassportStampDate(city.lastCompletedDate || city.lastVisitedDate);
+  const countText = city.plannedCount > 0
+    ? `${city.completedCount}회 · +예정`
+    : `${city.completedCount}회 방문`;
+  const code = String(city.code || '').toUpperCase();
+  const topLabel = city.isDomestic ? 'DOMESTIC' : 'IMMIGRATION';
+
+  let svgMarkup = '';
+  if (shapeIdx === 0) {
+    svgMarkup = `
+      <svg class="passport-ink-svg is-circle" viewBox="0 0 92 92" width="76" height="76" aria-hidden="true">
+        <circle cx="46" cy="46" r="42" fill="none" stroke="currentColor" stroke-width="2.6"/>
+        <circle cx="46" cy="46" r="36.5" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2.5 2"/>
+        <line x1="15" y1="33" x2="77" y2="33" stroke="currentColor" stroke-width="1"/>
+        <line x1="15" y1="59" x2="77" y2="59" stroke="currentColor" stroke-width="1"/>
+        <text x="46" y="25.5" text-anchor="middle" font-size="7.5" font-weight="800" letter-spacing="1.2" fill="currentColor">★ ARRIVED ★</text>
+        <text x="46" y="45.5" text-anchor="middle" font-size="14.5" font-weight="900" letter-spacing="2" fill="currentColor">${code}</text>
+        <text x="46" y="55" text-anchor="middle" font-size="7.2" font-weight="800" letter-spacing="0.4" fill="currentColor">${dateText}</text>
+        <text x="46" y="71.5" text-anchor="middle" font-size="7.8" font-weight="800" fill="currentColor">${countText}</text>
+      </svg>
+    `;
+  } else if (shapeIdx === 1) {
+    svgMarkup = `
+      <svg class="passport-ink-svg is-rect" viewBox="0 0 112 72" width="92" height="60" aria-hidden="true">
+        <polygon points="10,3 102,3 109,10 109,62 102,69 10,69 3,62 3,10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+        <polygon points="12.5,7 99.5,7 105,12.5 105,59.5 99.5,65 12.5,65 7,59.5 7,12.5" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2"/>
+        <line x1="11" y1="23" x2="101" y2="23" stroke="currentColor" stroke-width="1"/>
+        <line x1="11" y1="51" x2="101" y2="51" stroke="currentColor" stroke-width="1"/>
+        <path d="M16 17.5 L20.5 15 L19 12.5 L21 12.5 L23.5 15 L26.5 15 C27.2 15 27.6 15.4 27.6 15.8 C27.6 16.2 27.2 16.6 26.5 16.6 L23.5 16.6 L21 19.2 L19 19.2 L20.5 16.6 L16 17.5 Z" fill="currentColor"/>
+        <text x="63" y="18" text-anchor="middle" font-size="7.6" font-weight="800" letter-spacing="1" fill="currentColor">${topLabel}</text>
+        <text x="56" y="38.5" text-anchor="middle" font-size="15" font-weight="900" letter-spacing="2.2" fill="currentColor">${code}</text>
+        <text x="56" y="47.5" text-anchor="middle" font-size="7.4" font-weight="800" letter-spacing="0.5" fill="currentColor">${dateText}</text>
+        <text x="56" y="61" text-anchor="middle" font-size="7.6" font-weight="800" fill="currentColor">ENTRY · ${countText}</text>
+      </svg>
+    `;
+  } else if (shapeIdx === 2) {
+    svgMarkup = `
+      <svg class="passport-ink-svg is-oval" viewBox="0 0 114 74" width="94" height="62" aria-hidden="true">
+        <ellipse cx="57" cy="37" rx="53" ry="33" fill="none" stroke="currentColor" stroke-width="2.6"/>
+        <ellipse cx="57" cy="37" rx="47.5" ry="27.5" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2.5 2"/>
+        <line x1="18" y1="25" x2="96" y2="25" stroke="currentColor" stroke-width="1"/>
+        <line x1="18" y1="49" x2="96" y2="49" stroke="currentColor" stroke-width="1"/>
+        <text x="57" y="20.5" text-anchor="middle" font-size="7.2" font-weight="800" letter-spacing="1.1" fill="currentColor">PASSPORT CONTROL</text>
+        <text x="57" y="38.5" text-anchor="middle" font-size="14.5" font-weight="900" letter-spacing="2" fill="currentColor">${code}</text>
+        <text x="57" y="46.5" text-anchor="middle" font-size="7.2" font-weight="800" letter-spacing="0.4" fill="currentColor">${dateText}</text>
+        <text x="57" y="59.5" text-anchor="middle" font-size="7.6" font-weight="800" fill="currentColor">✈ ${countText}</text>
+      </svg>
+    `;
+  } else {
+    svgMarkup = `
+      <svg class="passport-ink-svg is-rect" viewBox="0 0 112 72" width="92" height="60" aria-hidden="true">
+        <rect x="3" y="3" width="106" height="66" rx="9" fill="none" stroke="currentColor" stroke-width="2.6"/>
+        <rect x="7.5" y="7.5" width="97" height="57" rx="6" fill="none" stroke="currentColor" stroke-width="1.1"/>
+        <line x1="12" y1="23" x2="100" y2="23" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
+        <line x1="12" y1="50" x2="100" y2="50" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
+        <text x="56" y="18" text-anchor="middle" font-size="7.8" font-weight="800" letter-spacing="1.6" fill="currentColor">✈ ARRIVAL ✈</text>
+        <text x="56" y="38.5" text-anchor="middle" font-size="15" font-weight="900" letter-spacing="2.2" fill="currentColor">${code}</text>
+        <text x="56" y="47" text-anchor="middle" font-size="7.4" font-weight="800" letter-spacing="0.5" fill="currentColor">${dateText}</text>
+        <text x="56" y="60.5" text-anchor="middle" font-size="7.8" font-weight="800" fill="currentColor">★ ${countText} ★</text>
+      </svg>
+    `;
+  }
+
+  return `
+    <div class="passport-ink-stamp" style="--stamp-ink: ${inkColor}; --stamp-rot: ${angle}deg;" title="${city.city} 입국 도장 (${dateText})">
+      ${svgMarkup}
+    </div>
+  `;
+}
+
 export function renderReportSection(options = {}) {
   const container = document.getElementById('report-section');
   if (!container) return;
@@ -915,18 +1021,19 @@ export function renderReportSection(options = {}) {
             ${report.visitedCities.map(c => {
               const isSel = selectedCityCode === c.code;
               const isPlanned = Boolean(c.isPlannedOnly);
-              const sealText = isPlanned
-                ? (c.plannedCount > 1 ? `예정 ${c.plannedCount}회` : '예정')
-                : (c.plannedCount > 0 ? `${c.completedCount}회 · 예정` : `${c.completedCount}회`);
+              const plannedSealText = c.plannedCount > 1 ? `예정 ${c.plannedCount}회` : '예정';
+              const inkStampHtml = isPlanned
+                ? `<span class="stamp-count-seal is-planned">${plannedSealText}</span>`
+                : renderPassportInkStampSvg(c);
               return `
-                <button type="button" class="passport-stamp-card ${isPlanned ? 'is-planned' : ''} ${isSel ? 'is-selected' : ''}" data-stamp-code="${c.code}">
+                <button type="button" class="passport-stamp-card ${isPlanned ? 'is-planned' : 'is-stamped'} ${isSel ? 'is-selected' : ''}" data-stamp-code="${c.code}">
                   <div class="stamp-card-top">
                     <span class="stamp-flag" aria-hidden="true">${c.flag}</span>
                     <div class="stamp-city-meta">
                       <span class="stamp-city-name">${c.city}</span>
                       <span class="stamp-country-code">${c.country || ''} · ${c.code}</span>
                     </div>
-                    <span class="stamp-count-seal ${isPlanned ? 'is-planned' : ''}">${sealText}</span>
+                    ${inkStampHtml}
                   </div>
                   <div class="stamp-greeting-box">
                     <span class="stamp-greeting-native">"${c.greeting.native}"</span>

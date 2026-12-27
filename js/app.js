@@ -1,22 +1,22 @@
-import { initPwa } from './pwa.js?v=21';
+import { initPwa } from './pwa.js?v=22';
 /**
  * flying mom - Main Application Coordinator
  * Bootstraps modules, manages live clock ticker, weather updates,
  * lazy-loaded map, multi-tab sync, and mobile bottom navigation.
  */
 
-import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=21';
-import { getCurrentOrNextJourney } from './journey.js?v=21';
-import { fetchCurrentWeather, fetchDestinationWeather, fetchDestinationStayForecast, clearWeatherCache } from './weather.js?v=21';
+import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=22';
+import { getCurrentOrNextJourney } from './journey.js?v=22';
+import { fetchCurrentWeather, fetchDestinationWeather, fetchDestinationStayForecast, clearWeatherCache } from './weather.js?v=22';
 import { formatLocationTime, formatTzDateTime, formatMetaTime, formatInTz } from './timezone.js';
-import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=21';
-import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=21';
-import { initReportSection, renderReportSection } from './report.js?v=21';
-import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=21';
-import { initManagerListeners, openManagerModal } from './manager.js?v=21';
+import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=22';
+import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=22';
+import { initReportSection, renderReportSection } from './report.js?v=22';
+import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=22';
+import { initManagerListeners, openManagerModal } from './manager.js?v=22';
 import { initThemeSwitcher } from './theme.js';
-import { initKimCrewInteractive } from './kimcrew-interactive.js?v=21';
-import { checkAndImportShareHash } from './qr-share.js?v=21';
+import { initKimCrewInteractive } from './kimcrew-interactive.js?v=22';
+import { checkAndImportShareHash } from './qr-share.js?v=22';
 
 let liveClockInterval = null;
 let mapInitialized = false;
