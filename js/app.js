@@ -1,24 +1,38 @@
-import { initPwa } from './pwa.js?v=15';
+import { initPwa } from './pwa.js?v=16';
 /**
  * flying mom - Main Application Coordinator
  * Bootstraps modules, manages live clock ticker, weather updates,
  * lazy-loaded map, multi-tab sync, and mobile bottom navigation.
  */
 
-import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=15';
-import { getCurrentOrNextJourney } from './journey.js?v=15';
-import { fetchCurrentWeather, fetchDestinationWeather, clearWeatherCache } from './weather.js?v=15';
+import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=16';
+import { getCurrentOrNextJourney } from './journey.js?v=16';
+import { fetchCurrentWeather, fetchDestinationWeather, clearWeatherCache } from './weather.js?v=16';
 import { formatLocationTime, formatTzDateTime, formatMetaTime } from './timezone.js';
-import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js';
-import { initCalendar, prevCalendarMonth, nextCalendarMonth, renderCalendar } from './calendar.js?v=15';
-import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=15';
-import { initManagerListeners, openManagerModal } from './manager.js?v=15';
-import { getSampleSchedule } from './ocr.js?v=15';
+import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=16';
+import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=16';
+import { initReportSection, renderReportSection } from './report.js?v=16';
+import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=16';
+import { initManagerListeners, openManagerModal } from './manager.js?v=16';
 import { initThemeSwitcher } from './theme.js';
-import { initKimCrewInteractive } from './kimcrew-interactive.js?v=15';
+import { initKimCrewInteractive } from './kimcrew-interactive.js?v=16';
 
 let liveClockInterval = null;
 let mapInitialized = false;
+let lastRenderedStatusKey = '';
+
+function getStatusKey(statusData) {
+  if (!statusData) return '';
+  return [
+    statusData.status || '',
+    statusData.badgeText || '',
+    statusData.cityHighlight || '',
+    statusData.flight?.number || '',
+    statusData.flight?.departure || '',
+    statusData.nextFlight?.number || '',
+    statusData.nextFlight?.departure || ''
+  ].join('|');
+}
 
 /**
  * Initialize application on DOM ready
@@ -44,7 +58,7 @@ export async function initApp() {
     console.warn('Migration error:', err);
   }
 
-  // Initialize Theme Switcher (Google Flights / Asiana Airlines / Korean Air)
+  // Initialize Theme Switcher
   initThemeSwitcher();
 
   // Initialize Kim Crew interactive physics mascots
@@ -64,6 +78,9 @@ export async function initApp() {
   // Initialize Flight Calendar
   initCalendar();
 
+  // Initialize Flight Report & Visited Cities Passport Stamp Collection
+  initReportSection();
+
   // Setup Lazy-load Map with IntersectionObserver
   setupLazyMap();
 
@@ -82,28 +99,17 @@ export async function initApp() {
   // Initial Full Render
   await refreshAllViews();
 
-  // Start live tick (every 30 seconds for clock and flight progress)
+  // Start live tick (every 30 seconds for clock, status transitions, and flight/commute progress)
   liveClockInterval = setInterval(() => {
     updateLiveTick();
   }, 30000);
-}
 
-/**
- * Pre-populate initial sample schedule if storage is completely empty
- */
-function ensureInitialData() {
-  const months = getSavedMonths();
-  if (months.length === 0) {
-    const now = new Date();
-    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const sample = getSampleSchedule(currentMonth);
-    saveMonthSchedule({
-      month: currentMonth,
-      home: 'ICN',
-      timeBasis: 'local',
-      flights: sample
-    });
-  }
+  // Immediately refresh when returning to the PWA/tab from background
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      refreshAllViews();
+    }
+  });
 }
 
 /**
@@ -169,6 +175,10 @@ function setupCalendarNav() {
     prevCalendarMonth();
   });
 
+  document.getElementById('btn-cal-today')?.addEventListener('click', () => {
+    goToTodayCalendar();
+  });
+
   document.getElementById('btn-cal-next')?.addEventListener('click', () => {
     nextCalendarMonth();
   });
@@ -212,12 +222,13 @@ function scrollToCardCenter(element) {
 }
 
 /**
- * Setup mobile 4-item bottom bar (홈, 위치, 달력, 관리)
+ * Setup mobile 5-item bottom bar (홈, 위치, 달력, 리포트, 관리)
  */
 function setupBottomNav() {
   const btnNavHome = document.getElementById('nav-btn-home') || document.getElementById('nav-btn-overview');
   const btnNavLocation = document.getElementById('nav-btn-location');
   const btnNavCalendar = document.getElementById('nav-btn-calendar');
+  const btnNavReport = document.getElementById('nav-btn-report');
   const btnNavManage = document.getElementById('nav-btn-manage');
 
   btnNavHome?.addEventListener('click', () => {
@@ -246,6 +257,14 @@ function setupBottomNav() {
     setActiveNav(btnNavCalendar);
   });
 
+  btnNavReport?.addEventListener('click', () => {
+    const reportEl = document.getElementById('report-section');
+    if (reportEl) {
+      scrollToCardCenter(reportEl);
+    }
+    setActiveNav(btnNavReport);
+  });
+
   btnNavManage?.addEventListener('click', () => {
     openManagerModal();
     setActiveNav(btnNavManage);
@@ -266,11 +285,15 @@ function setupBottomNav() {
 
     const mapEl = document.getElementById('map-section');
     const calEl = document.getElementById('calendar-card') || document.getElementById('calendar-section');
+    const reportEl = document.getElementById('report-section');
 
     const mapRect = mapEl ? mapEl.getBoundingClientRect() : null;
     const calRect = calEl ? calEl.getBoundingClientRect() : null;
+    const reportRect = reportEl ? reportEl.getBoundingClientRect() : null;
 
-    if (calRect && calRect.top <= visibleMid) {
+    if (reportRect && reportRect.top <= visibleMid) {
+      setActiveNav(btnNavReport);
+    } else if (calRect && calRect.top <= visibleMid) {
       setActiveNav(btnNavCalendar);
     } else if (mapRect && mapRect.top <= visibleMid) {
       setActiveNav(btnNavLocation);
@@ -327,7 +350,7 @@ function setupScreenRefresh() {
 }
 
 /**
- * Refreshes current status, integrated card, map, journey card, and calendar
+ * Refreshes current status, integrated card, map, journey card, calendar, and flight report
  */
 export async function refreshAllViews() {
   const now = new Date();
@@ -342,16 +365,26 @@ export async function refreshAllViews() {
   // 3. Update Calendar View
   renderCalendar();
 
-  // 4. Update Integrated Current Status Card (async weather fetch)
+  // 4. Update Flight Report & Visited Cities Collection
+  renderReportSection();
+
+  // 5. Update Integrated Current Status Card (async weather fetch)
   await updateStatusCard(statusData, now);
 }
 
 /**
- * Fast live tick without re-fetching network resources
+ * Fast live tick without re-fetching network resources unless status transitions
  */
 function updateLiveTick() {
   const now = new Date();
   const statusData = determineCurrentStatus(now);
+  const nextStatusKey = getStatusKey(statusData);
+
+  // If status, active flight, or duty transitioned, perform full refresh immediately
+  if (lastRenderedStatusKey && nextStatusKey !== lastRenderedStatusKey) {
+    refreshAllViews();
+    return;
+  }
 
   // 1. Meta live clock
   const metaLiveTimeEl = document.getElementById('meta-live-time-text');
@@ -376,7 +409,17 @@ function updateLiveTick() {
     if (destDateEl) destDateEl.textContent = koreaTimes.dateStr;
   }
 
-  // 3. In-flight progress bar update
+  // 3. In-flight / Commute / Briefing live description & progress updates
+  const descEl = document.getElementById('status-card-desc');
+  if (
+    descEl &&
+    (statusData.status === STATUS_TYPES.COMMUTE_DEPARTURE ||
+      statusData.status === STATUS_TYPES.COMMUTE_RETURN ||
+      statusData.status === STATUS_TYPES.BRIEFING)
+  ) {
+    descEl.textContent = statusData.description;
+  }
+
   const remainingEl = document.getElementById('status-remaining-time');
   if (statusData.status === STATUS_TYPES.IN_FLIGHT) {
     const progressFill = document.getElementById('status-progress-fill');
@@ -393,8 +436,14 @@ function updateLiveTick() {
     }
   }
 
-  // 4. Update map aircraft position & progress if in flight
-  if (mapInitialized && statusData.status === STATUS_TYPES.IN_FLIGHT) {
+  // 4. Update map position & overlay during active motion (in flight or commute) or briefing countdown
+  if (
+    mapInitialized &&
+    (statusData.status === STATUS_TYPES.IN_FLIGHT ||
+      statusData.status === STATUS_TYPES.COMMUTE_DEPARTURE ||
+      statusData.status === STATUS_TYPES.COMMUTE_RETURN ||
+      statusData.status === STATUS_TYPES.BRIEFING)
+  ) {
     updateMapWithStatus(statusData, true);
   }
 }
@@ -405,6 +454,8 @@ function updateLiveTick() {
  * local and KST digital times with dates, weather icon, temp, description, and update time.
  */
 async function updateStatusCard(statusData, now) {
+  lastRenderedStatusKey = getStatusKey(statusData);
+
   // 1. Top Meta Strip (Live Clock)
   const metaLiveTimeEl = document.getElementById('meta-live-time-text');
   const metaTimes = formatMetaTime(now);
@@ -435,14 +486,21 @@ async function updateStatusCard(statusData, now) {
       titleEl.innerHTML = `엄마는 <span class="status-city-highlight">${statusData.cityHighlight}</span>에 머무르고 있어요`;
     } else if (statusData.status === STATUS_TYPES.COMMUTE_DEPARTURE) {
       const depCity = statusData.cityHighlight || '공항';
-      titleEl.innerHTML = `엄마는 <span class="status-city-highlight">${depCity}</span>으로 출근 중이에요`;
+      const dir = getDirectionParticle(depCity);
+      titleEl.innerHTML = `엄마는 <span class="status-city-highlight">${depCity}</span>${dir} 출근 중이에요`;
     } else if (statusData.status === STATUS_TYPES.COMMUTE_RETURN) {
-      titleEl.innerHTML = `엄마는 <span class="status-city-highlight">우리 집</span>으로 퇴근 중이에요`;
-    } else if (statusData.status === STATUS_TYPES.BRIEFING || statusData.status === STATUS_TYPES.COMMUTE_DEPARTURE || statusData.status === STATUS_TYPES.COMMUTE_RETURN) {
+      const homeLabel = statusData.cityHighlight || '우리 집';
+      const dir = getDirectionParticle(homeLabel);
+      titleEl.innerHTML = `엄마는 <span class="status-city-highlight">${homeLabel}</span>${dir} 퇴근 중이에요`;
+    } else if (statusData.status === STATUS_TYPES.BRIEFING) {
       const depCity = statusData.cityHighlight || '공항';
       titleEl.innerHTML = `엄마는 <span class="status-city-highlight">${depCity}</span>에서 브리핑 중이에요`;
+    } else if (statusData.status === STATUS_TYPES.SPECIAL_DUTY && statusData.cityHighlight) {
+      const tail = statusData.dutyHeadlineTail || ' 근무 중이에요';
+      titleEl.innerHTML = `엄마는 <span class="status-city-highlight">${statusData.cityHighlight}</span>${tail}`;
     } else if (statusData.status === STATUS_TYPES.HOME) {
-      titleEl.innerHTML = `엄마는 <span class="status-city-highlight">우리 집</span>에 있어요`;
+      const homeLabel = statusData.cityHighlight || '우리 집';
+      titleEl.innerHTML = `엄마는 <span class="status-city-highlight">${homeLabel}</span>에 있어요`;
     } else {
       titleEl.textContent = statusData.title || '엄마의 일정을 확인하는 중...';
     }
@@ -482,7 +540,12 @@ async function updateStatusCard(statusData, now) {
   const targetTz = statusData.airport && statusData.airport.tz ? statusData.airport.tz : 'Asia/Seoul';
   const targetTimes = formatTzDateTime(now, targetTz);
 
-  if (statusData.status === STATUS_TYPES.BRIEFING || statusData.status === STATUS_TYPES.COMMUTE_DEPARTURE || statusData.status === STATUS_TYPES.COMMUTE_RETURN) {
+  if (
+    statusData.status === STATUS_TYPES.BRIEFING ||
+    statusData.status === STATUS_TYPES.COMMUTE_DEPARTURE ||
+    statusData.status === STATUS_TYPES.COMMUTE_RETURN ||
+    statusData.status === STATUS_TYPES.SPECIAL_DUTY
+  ) {
     const depCity = statusData.destCityName || '출발지';
     if (destTimeLabel) destTimeLabel.textContent = `${depCity} · 한국 시각`;
     if (destTimeEl) destTimeEl.textContent = koreaTimes.timeStr;
@@ -498,7 +561,8 @@ async function updateStatusCard(statusData, now) {
     if (homeTimeEl) homeTimeEl.textContent = koreaTimes.timeStr;
   } else {
     // HOME or UNKNOWN
-    if (destTimeLabel) destTimeLabel.textContent = '우리 집 · 한국 시각';
+    const homeLabel = statusData.status === STATUS_TYPES.HOME ? (statusData.cityHighlight || '우리 집') : '한국';
+    if (destTimeLabel) destTimeLabel.textContent = `${homeLabel} · 한국 시각`;
     if (destTimeEl) destTimeEl.textContent = koreaTimes.timeStr;
     if (destDateEl) destDateEl.textContent = koreaTimes.dateStr;
 
@@ -518,13 +582,15 @@ async function updateStatusCard(statusData, now) {
     } else if (statusData.status === STATUS_TYPES.COMMUTE_DEPARTURE) {
       weatherLabel.textContent = `${statusData.destCityName || '공항'} · 공항 현재 날씨`;
     } else if (statusData.status === STATUS_TYPES.COMMUTE_RETURN) {
-      weatherLabel.textContent = '우리 집 · 현재 날씨';
-    } else if (statusData.status === STATUS_TYPES.BRIEFING || statusData.status === STATUS_TYPES.COMMUTE_DEPARTURE || statusData.status === STATUS_TYPES.COMMUTE_RETURN) {
+      weatherLabel.textContent = `${statusData.destCityName || '우리 집'} · 현재 날씨`;
+    } else if (statusData.status === STATUS_TYPES.BRIEFING) {
       weatherLabel.textContent = `${statusData.destCityName || '출발 공항'} · 공항 현재 날씨`;
+    } else if (statusData.status === STATUS_TYPES.SPECIAL_DUTY) {
+      weatherLabel.textContent = `${statusData.destCityName || '근무지'} · 현재 날씨`;
     } else if (statusData.status === STATUS_TYPES.OVERSEAS_STAY) {
       weatherLabel.textContent = `${statusData.destCityName || '현지'} · 현지 현재 날씨`;
     } else if (statusData.status === STATUS_TYPES.HOME) {
-      weatherLabel.textContent = '우리 집 · 현재 날씨';
+      weatherLabel.textContent = `${statusData.cityHighlight || '우리 집'} · 현재 날씨`;
     } else {
       weatherLabel.textContent = '현재 위치 날씨 안내';
     }
@@ -580,7 +646,8 @@ function updateJourneyCard(now, statusData = null) {
       STATUS_TYPES.HOME,
       STATUS_TYPES.COMMUTE_DEPARTURE,
       STATUS_TYPES.BRIEFING,
-      STATUS_TYPES.COMMUTE_RETURN
+      STATUS_TYPES.COMMUTE_RETURN,
+      STATUS_TYPES.SPECIAL_DUTY
     ].includes(statusData.status)
   );
 

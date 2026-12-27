@@ -1,6 +1,7 @@
 /**
  * PWA Service Worker Registration & Chrome Install Prompt Controller
  */
+import { showToast } from './ui-feedback.js?v=16';
 
 let deferredPrompt = null;
 
@@ -46,8 +47,8 @@ export function initPwa() {
   // 3. User clicks Install Button
   installBtn.addEventListener('click', async () => {
     if (!deferredPrompt) {
-      // If prompt event hasn't fired yet or not supported, alert guide
-      alert('크롬 브라우저 우측 상단 주소창의 [컴퓨터/화살표 설치 아이콘] 또는 [메뉴(⋮) > flying mom 설치]를 눌러 바로 설치하실 수 있습니다.');
+      // If prompt event hasn't fired yet or not supported, show toast guide
+      showToast('브라우저 주소창의 [설치 아이콘] 또는 [메뉴 > 홈 화면에 추가]로 설치할 수 있어요.', 'info', 4500);
       return;
     }
 

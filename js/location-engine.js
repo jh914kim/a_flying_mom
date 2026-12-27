@@ -3,10 +3,10 @@
  * Estimates current status, location, in-flight progress, and geodesic great-circle flight paths.
  */
 
-import { getAirport, isKoreaBase, GWACHEON_BASE, getHomeBase, calculateCommuteMinutes } from './airports.js';
-import { parseFlightTime } from './timezone.js';
-import { getAllSavedSchedules, getMonthSchedule } from './storage.js?v=15';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=15';
+import { getAirport, isKoreaBase, GWACHEON_BASE, getHomeBase, calculateCommuteMinutes, getBriefingSettings } from './airports.js?v=16';
+import { parseFlightTime, formatInTz } from './timezone.js';
+import { getAllSavedSchedules, getMonthSchedule } from './storage.js?v=16';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=16';
 
 export const STATUS_TYPES = {
   UNKNOWN: 'UNKNOWN',
@@ -15,7 +15,8 @@ export const STATUS_TYPES = {
   OVERSEAS_STAY: 'OVERSEAS_STAY',
   BRIEFING: 'BRIEFING',
   COMMUTE_DEPARTURE: 'COMMUTE_DEPARTURE',
-  COMMUTE_RETURN: 'COMMUTE_RETURN'
+  COMMUTE_RETURN: 'COMMUTE_RETURN',
+  SPECIAL_DUTY: 'SPECIAL_DUTY'
 };
 
 /**
@@ -82,8 +83,8 @@ export function getSortedFlightTimeline() {
 export function determineCurrentStatus(nowUtc = new Date()) {
   const nowTs = nowUtc.getTime();
   
-  // Format current year-month YYYY-MM in Korea time
-  const currentMonthStr = `${nowUtc.getUTCFullYear()}-${String(nowUtc.getUTCMonth() + 1).padStart(2, '0')}`;
+  // Format current year-month YYYY-MM in Korea time (KST)
+  const currentMonthStr = formatInTz(nowUtc, 'Asia/Seoul', { formatType: 'iso' }).slice(0, 7);
   
   const timeline = getSortedFlightTimeline();
 
@@ -214,9 +215,10 @@ export function determineCurrentStatus(nowUtc = new Date()) {
     const isDepartingKorea = isKoreaBase(nextFlight.from) || (nextFlight.depAirport && nextFlight.depAirport.country === '대한민국');
     if (isDepartingKorea) {
       const isDomestic = isKoreaBase(nextFlight.to) || (nextFlight.arrAirport && nextFlight.arrAirport.country === '대한민국');
-      const briefingLeadMs = isDomestic ? (70 * 60 * 1000) : (105 * 60 * 1000);
+      const briefingSettings = getBriefingSettings();
+      const briefingLeadMs = (isDomestic ? briefingSettings.domesticMinutes : briefingSettings.internationalMinutes) * 60 * 1000;
       const depTs = nextFlight.depUtc.getTime();
-        const depAirport = nextFlight.depAirport || getAirport(nextFlight.from) || GWACHEON_BASE;
+        const depAirport = nextFlight.depAirport || getAirport(nextFlight.from) || getHomeBase();
         const arrAirport = nextFlight.arrAirport || getAirport(nextFlight.to);
         const depCity = depAirport ? depAirport.city.split('/')[0] : nextFlight.from;
         const arrCity = arrAirport ? arrAirport.city.split('/')[0] : nextFlight.to;
@@ -351,19 +353,21 @@ export function determineCurrentStatus(nowUtc = new Date()) {
         const progress = commuteMs > 0 ? Math.min(1, Math.max(0, elapsed / commuteMs)) : 0;
         const currLat = arrAirport.lat + (home.lat - arrAirport.lat) * progress;
         const currLng = arrAirport.lng + (home.lng - arrAirport.lng) * progress;
+        const homeName = home.name || '우리 집';
+        const homeDir = getDirectionParticle(homeName);
 
         return {
           status: STATUS_TYPES.COMMUTE_RETURN,
           badgeText: '퇴근 중',
           badgeType: 'commute',
-          cityHighlight: '우리 집',
-          destCityName: '우리 집',
-          title: '엄마는 집으로 퇴근 중이에요',
-          description: `집으로 이동 중이에요 (집 도착까지 약 ${remainingFormatted})`,
-          locationName: '우리 집 이동 중',
-          airport: GWACHEON_BASE,
-          weatherAirport: GWACHEON_BASE,
-          weatherNotice: '우리 집 기준 날씨',
+          cityHighlight: homeName,
+          destCityName: homeName,
+          title: `엄마는 ${homeName}${homeDir} 퇴근 중이에요`,
+          description: `${homeName}${homeDir} 이동 중이에요 (도착까지 약 ${remainingFormatted})`,
+          locationName: `${homeName} 이동 중`,
+          airport: home,
+          weatherAirport: home,
+          weatherNotice: `${homeName} 기준 날씨`,
           coords: [currLat, currLng],
           homeCoords: [home.lat, home.lng],
           targetCoords: [arrAirport.lat, arrAirport.lng],
@@ -431,29 +435,85 @@ export function determineCurrentStatus(nowUtc = new Date()) {
     };
   }
 
-  // 5. If has schedule in current month and at home base (check if any SKD exception code is active today)
+  // 5. Check if any active SKD exception code applies today
   const activeSpecial = specialTimeline.find(f => nowTs >= f.depUtc.getTime() && nowTs <= f.arrUtc.getTime()) || null;
   const activeSpecialInfo = activeSpecial ? getSkdCodeInfo(activeSpecial.number) : null;
   const nextDepCity = nextFlight && nextFlight.depAirport ? nextFlight.depAirport.city.split('/')[0] : (nextFlight ? nextFlight.from : '');
   const nextCity = nextFlight && nextFlight.arrAirport ? nextFlight.arrAirport.city.split('/')[0] : (nextFlight ? nextFlight.to : '');
   const nextDesc = nextFlight ? `다음 비행: ${nextFlight.number} · ${nextDepCity} → ${nextCity || nextFlight.to}` : '현재 예정된 비행 일정이 없어요.';
+
+  // 5-1. Active airport standby (IA..IE, SA..SD, STBY) or ground/HQ duty (GRD, OFC, SEND, ITV, VISA, UNI, LABR)
+  if (activeSpecial && activeSpecialInfo && (activeSpecialInfo.atAirport || activeSpecialInfo.category === 'DUTY')) {
+    const dutyCode = (activeSpecial.from || activeSpecialInfo.defaultBase || 'ICN').toUpperCase();
+    const dutyAirport = getAirport(dutyCode) || getAirport(activeSpecialInfo.defaultBase) || getHomeBase();
+    const rawCity = dutyAirport && dutyAirport.city ? dutyAirport.city.split('/')[0] : dutyCode;
+    const airportPlace = rawCity.endsWith('공항') ? rawCity : `${rawCity}공항`;
+
+    const isTraining = /^GRD/i.test(activeSpecialInfo.code);
+    let cityHighlight = airportPlace;
+    let dutyTitle = `엄마는 ${airportPlace}에서 ${activeSpecialInfo.shortLabel} 중이에요`;
+    let dutyHeadlineTail = `에서 ${activeSpecialInfo.shortLabel} 중이에요`;
+
+    if (activeSpecialInfo.atAirport) {
+      cityHighlight = airportPlace;
+      dutyTitle = `엄마는 ${airportPlace}에서 대기 근무 중이에요`;
+      dutyHeadlineTail = '에서 대기 근무 중이에요';
+    } else if (isTraining) {
+      cityHighlight = `${airportPlace} 본사`;
+      dutyTitle = `엄마는 ${airportPlace} 본사에서 교육 중이에요`;
+      dutyHeadlineTail = '에서 교육 중이에요';
+    } else {
+      cityHighlight = activeSpecialInfo.label;
+      dutyTitle = `엄마는 ${activeSpecialInfo.label} 중이에요`;
+      dutyHeadlineTail = ' 중이에요';
+    }
+
+    return {
+      status: STATUS_TYPES.SPECIAL_DUTY,
+      badgeText: `${activeSpecialInfo.shortLabel} (${activeSpecialInfo.code})`,
+      badgeType: activeSpecialInfo.atAirport ? 'briefing' : 'duty',
+      cityHighlight,
+      dutyHeadlineTail,
+      destCityName: airportPlace,
+      title: dutyTitle,
+      description: `오늘 일정: ${activeSpecialInfo.label} (${activeSpecialInfo.code})${nextFlight ? ` · ${nextDesc}` : ''}`,
+      locationName: `${airportPlace} (${dutyAirport.code || dutyCode})`,
+      airport: dutyAirport,
+      weatherAirport: dutyAirport,
+      weatherNotice: `${airportPlace} 기준 날씨`,
+      coords: [dutyAirport.lat, dutyAirport.lng],
+      flight: activeSpecial,
+      specialDutyInfo: activeSpecialInfo,
+      nextFlight,
+      progress: 0,
+      nextFlightPath: nextFlight && nextFlight.depAirport && nextFlight.arrAirport
+        ? generateGreatCirclePath([nextFlight.depAirport.lat, nextFlight.depAirport.lng], [nextFlight.arrAirport.lat, nextFlight.arrAirport.lng])
+        : null
+    };
+  }
+
+  // 5-2. At Home Base (including Days Off, Vacation, Sick Leave, Home Standby)
+  const home = getHomeBase();
+  const homeName = home.name || '우리 집';
+  const homeCity = home.city || homeName;
+  const homeDestLabel = (homeCity && homeCity !== homeName) ? `${homeName} (${homeCity})` : homeName;
   const homeDesc = activeSpecialInfo
     ? `오늘 일정: ${activeSpecialInfo.label} (${activeSpecialInfo.code})${nextFlight ? ` · ${nextDesc}` : ''}`
     : nextDesc;
 
   return {
     status: STATUS_TYPES.HOME,
-    badgeText: activeSpecialInfo ? `${activeSpecialInfo.shortLabel} (${activeSpecialInfo.code})` : '우리 집 (한국)',
+    badgeText: activeSpecialInfo ? `${activeSpecialInfo.shortLabel} (${activeSpecialInfo.code})` : `${homeName} (한국)`,
     badgeType: 'home',
-    cityHighlight: '우리 집',
-    destCityName: '우리 집 (과천)',
-    title: '엄마는 우리 집에 있어요',
+    cityHighlight: homeName,
+    destCityName: homeDestLabel,
+    title: `엄마는 ${homeName}에 있어요`,
     description: homeDesc,
-    locationName: '과천 (집)',
-    airport: GWACHEON_BASE,
-    weatherAirport: GWACHEON_BASE,
+    locationName: home.address || homeDestLabel,
+    airport: home,
+    weatherAirport: home,
     weatherNotice: null,
-    coords: [getHomeBase().lat, getHomeBase().lng],
+    coords: [home.lat, home.lng],
     flight: null,
     nextFlight,
     progress: 0,

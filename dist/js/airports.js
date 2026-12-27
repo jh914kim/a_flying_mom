@@ -117,6 +117,157 @@ export function calculateDistanceKm(lat1, lon1, lat2, lon2) {
   return R * c;
 }
 
+export const DEFAULT_BRIEFING_SETTINGS = {
+  domesticMinutes: 70,
+  internationalMinutes: 105
+};
+
+/**
+ * Get saved manual commute overrides ({ ICN?: number, GMP?: number })
+ */
+export function getCommuteOverrides() {
+  try {
+    const raw = localStorage.getItem('flyingmom_commute_overrides');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        const result = {};
+        for (const [code, val] of Object.entries(parsed)) {
+          const num = Number(val);
+          if (Number.isFinite(num) && num >= 10 && num <= 240) {
+            result[code.toUpperCase()] = Math.round(num);
+          }
+        }
+        return result;
+      }
+    }
+  } catch (_) {}
+  return {};
+}
+
+/**
+ * Save manual commute overrides ({ ICN?: number|null, GMP?: number|null })
+ */
+export function saveCommuteOverrides(overridesObj) {
+  try {
+    const clean = {};
+    if (overridesObj && typeof overridesObj === 'object') {
+      for (const [code, val] of Object.entries(overridesObj)) {
+        if (val === '' || val === null || val === undefined) continue;
+        const num = Number(val);
+        if (Number.isFinite(num) && num >= 10 && num <= 240) {
+          clean[code.toUpperCase()] = Math.round(num);
+        }
+      }
+    }
+    if (Object.keys(clean).length === 0) {
+      localStorage.removeItem('flyingmom_commute_overrides');
+    } else {
+      localStorage.setItem('flyingmom_commute_overrides', JSON.stringify(clean));
+    }
+    window.dispatchEvent(new CustomEvent('homeBaseChanged'));
+    return true;
+  } catch (e) {
+    console.error('Failed to save commute overrides:', e);
+    return false;
+  }
+}
+
+export function clearCommuteOverrides() {
+  try {
+    localStorage.removeItem('flyingmom_commute_overrides');
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/**
+ * Get saved briefing lead-time settings (minutes before departure)
+ */
+export function getBriefingSettings() {
+  try {
+    const raw = localStorage.getItem('flyingmom_briefing_settings');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        const dom = Number(parsed.domesticMinutes);
+        const intl = Number(parsed.internationalMinutes);
+        return {
+          domesticMinutes: (Number.isFinite(dom) && dom >= 15 && dom <= 240)
+            ? Math.round(dom)
+            : DEFAULT_BRIEFING_SETTINGS.domesticMinutes,
+          internationalMinutes: (Number.isFinite(intl) && intl >= 15 && intl <= 300)
+            ? Math.round(intl)
+            : DEFAULT_BRIEFING_SETTINGS.internationalMinutes
+        };
+      }
+    }
+  } catch (_) {}
+  return { ...DEFAULT_BRIEFING_SETTINGS };
+}
+
+/**
+ * Save custom briefing lead-time settings
+ */
+export function saveBriefingSettings(settings) {
+  try {
+    const dom = Number(settings?.domesticMinutes);
+    const intl = Number(settings?.internationalMinutes);
+    const clean = {
+      domesticMinutes: (Number.isFinite(dom) && dom >= 15 && dom <= 240)
+        ? Math.round(dom)
+        : DEFAULT_BRIEFING_SETTINGS.domesticMinutes,
+      internationalMinutes: (Number.isFinite(intl) && intl >= 15 && intl <= 300)
+        ? Math.round(intl)
+        : DEFAULT_BRIEFING_SETTINGS.internationalMinutes
+    };
+    localStorage.setItem('flyingmom_briefing_settings', JSON.stringify(clean));
+    window.dispatchEvent(new CustomEvent('homeBaseChanged'));
+    return true;
+  } catch (e) {
+    console.error('Failed to save briefing settings:', e);
+    return false;
+  }
+}
+
+export function resetBriefingSettings() {
+  try {
+    localStorage.removeItem('flyingmom_briefing_settings');
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/**
+ * Calculates automatic driving commute duration in minutes ignoring manual overrides.
+ */
+export function calculateAutoCommuteMinutes(home, airport) {
+  if (!home || !airport) return 60;
+  const airportCode = (airport.code || '').toUpperCase();
+  const distKm = calculateDistanceKm(home.lat, home.lng, airport.lat, airport.lng);
+
+  // Incheon Airport (T1 / T2)
+  if (airportCode === 'ICN') {
+    const roadKm = distKm * 1.35;
+    const drivingMinutes = Math.round((roadKm / 80) * 60) + 10;
+    return Math.max(20, Math.min(150, drivingMinutes));
+  }
+
+  // Gimpo Airport
+  if (airportCode === 'GMP') {
+    const roadKm = distKm * 1.38;
+    const drivingMinutes = Math.round((roadKm / 58) * 60) + 8;
+    return Math.max(15, Math.min(120, drivingMinutes));
+  }
+
+  // Other Korean airports (PUS, CJU, etc)
+  const roadKm = distKm * 1.35;
+  const drivingMinutes = Math.round((roadKm / 65) * 60) + 10;
+  return Math.max(20, Math.min(180, drivingMinutes));
+}
+
 /**
  * Calculates estimated driving commute duration in minutes from home to airport
  * using actual highway detour factor (1.35x), urban/highway speeds, toll/terminal buffer.
@@ -126,40 +277,12 @@ export function calculateCommuteMinutes(home, airport) {
   if (!home || !airport) return 60;
 
   const airportCode = (airport.code || '').toUpperCase();
-
-  // Check manual overrides if any
-  try {
-    const rawOverrides = localStorage.getItem('flyingmom_commute_overrides');
-    if (rawOverrides) {
-      const overrides = JSON.parse(rawOverrides);
-      if (overrides && typeof overrides[airportCode] === 'number') {
-        return Math.max(10, Math.round(overrides[airportCode]));
-      }
-    }
-  } catch (_) {}
-
-  const distKm = calculateDistanceKm(home.lat, home.lng, airport.lat, airport.lng);
-
-  // Incheon Airport (T1 / T2)
-  if (airportCode === 'ICN') {
-    const roadKm = distKm * 1.35;
-    const drivingMinutes = Math.round((roadKm / 80) * 60) + 10;
-    // Default Gwacheon ~ 48km straight, 65km road -> ~59-60 mins
-    return Math.max(20, Math.min(150, drivingMinutes));
+  const overrides = getCommuteOverrides();
+  if (typeof overrides[airportCode] === 'number') {
+    return Math.max(10, Math.round(overrides[airportCode]));
   }
 
-  // Gimpo Airport
-  if (airportCode === 'GMP') {
-    const roadKm = distKm * 1.38;
-    const drivingMinutes = Math.round((roadKm / 58) * 60) + 8;
-    // Default Gwacheon ~ 23.5km straight, 32km road -> ~41-42 mins
-    return Math.max(15, Math.min(120, drivingMinutes));
-  }
-
-  // Other Korean airports (PUS, CJU, etc)
-  const roadKm = distKm * 1.35;
-  const drivingMinutes = Math.round((roadKm / 65) * 60) + 10;
-  return Math.max(20, Math.min(180, drivingMinutes));
+  return calculateAutoCommuteMinutes(home, airport);
 }
 
 // ICN & GMP are treated as the same metropolitan base (수도권 거점)

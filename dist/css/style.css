@@ -4466,3 +4466,669 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   background-color: #9aa0a6;
   color: #ffffff;
 }
+
+/* =========================================================
+   Special Duty Badge, Calendar Today Button & Commute Box
+   ========================================================= */
+.status-badge-pill.badge-duty {
+  background-color: #f3e8ff;
+  color: #6b21a8;
+}
+
+.btn-cal-today {
+  height: 36px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-cal-today:hover {
+  background-color: var(--color-primary-light);
+  border-color: var(--color-primary);
+}
+
+.btn-cal-today.is-current-month {
+  color: var(--color-text-sub);
+  background-color: var(--color-bg);
+  opacity: 0.78;
+}
+
+.home-commute-settings-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.text-paste-textarea {
+  width: 100%;
+  min-height: 180px;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* =========================================================
+   In-App Toast Notifications & Confirmation Dialog
+   ========================================================= */
+.app-toast-container {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12000;
+  width: calc(100% - 28px);
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.app-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: #202124;
+  color: #ffffff;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  transform: translateY(-10px) scale(0.98);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  cursor: pointer;
+}
+
+.app-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.app-toast.is-leaving {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+}
+
+.app-toast--success {
+  background-color: #137333;
+}
+
+.app-toast--error {
+  background-color: #c5221f;
+}
+
+.app-toast--warning {
+  background-color: #b06000;
+}
+
+.app-toast--info {
+  background-color: #202124;
+}
+
+.app-toast-icon {
+  flex-shrink: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.app-toast-text {
+  flex: 1;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+
+.app-toast-close {
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 1.25rem;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+.app-toast-close:hover {
+  color: #ffffff;
+}
+
+.app-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 11500;
+  background-color: rgba(15, 23, 42, 0.52);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.app-confirm-overlay.is-active {
+  display: flex;
+}
+
+.app-confirm-dialog {
+  width: 100%;
+  max-width: 380px;
+  background-color: var(--color-surface);
+  color: var(--color-text-main);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.app-confirm-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  margin: 0;
+}
+
+.app-confirm-message {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--color-text-sub);
+  white-space: pre-line;
+  word-break: keep-all;
+  margin: 0;
+}
+
+.app-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.btn-danger-solid {
+  background-color: var(--color-danger);
+  color: #ffffff;
+  border: 1px solid var(--color-danger);
+}
+
+.btn-danger-solid:hover {
+  filter: brightness(0.92);
+}
+
+/* =========================================================
+   Flight Report & Visited Cities Passport Stamp Collection
+   ========================================================= */
+.report-section {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.report-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.report-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.report-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.report-main-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  letter-spacing: -0.01em;
+}
+
+.report-period-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  background-color: var(--color-primary-light);
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+}
+
+.report-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.report-scope-tabs {
+  display: inline-flex;
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: 2px;
+  gap: 2px;
+}
+
+.report-scope-tab {
+  border: none;
+  background: transparent;
+  color: var(--color-text-sub);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  min-height: 32px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.report-scope-tab.is-active {
+  background-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.report-period-nav {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.report-empty-box {
+  text-align: center;
+  padding: 26px 14px;
+  background-color: var(--color-bg);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.report-empty-icon {
+  font-size: 2rem;
+  margin-bottom: 6px;
+}
+
+.report-empty-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  margin-bottom: 4px;
+}
+
+/* 4-Card KPI Summary Grid */
+.report-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 720px) {
+  .report-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.report-kpi-card {
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.report-kpi-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-sub);
+}
+
+.report-kpi-value {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--color-text-main);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.report-kpi-unit {
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-left: 2px;
+  color: var(--color-text-sub);
+}
+
+.report-kpi-sub {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+/* Home vs Overseas Ratio Bar */
+.report-ratio-box {
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.report-ratio-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-ratio-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.report-ratio-meta {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.report-ratio-bar {
+  width: 100%;
+  height: 10px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  display: flex;
+  background-color: var(--color-border-light);
+}
+
+.report-ratio-fill-home {
+  background-color: #10b981;
+  transition: width 0.35s ease;
+}
+
+.report-ratio-fill-away {
+  background-color: var(--color-primary);
+  transition: width 0.35s ease;
+}
+
+.report-ratio-legend {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--color-text-sub);
+}
+
+.ratio-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.ratio-dot.dot-home {
+  background-color: #10b981;
+}
+
+.ratio-dot.dot-away {
+  background-color: var(--color-primary);
+}
+
+/* World Map Collection */
+.report-sub-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.report-sub-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.report-sub-hint {
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+.report-world-canvas {
+  width: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background-color: #e6f2fb;
+}
+
+.report-world-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.report-world-ocean {
+  fill: #e3f1fc;
+}
+
+.report-world-grid {
+  stroke: rgba(100, 140, 180, 0.2);
+  stroke-width: 0.8;
+  stroke-dasharray: 3 4;
+}
+
+.report-world-land {
+  fill: #fbfaf5;
+  stroke: #b9c9d4;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.report-world-arc {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-dasharray: 4 3;
+  opacity: 0.72;
+  transition: opacity 0.2s ease, stroke-width 0.2s ease;
+}
+
+.report-world-arc.is-selected {
+  stroke-width: 3;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+.report-world-pin {
+  cursor: pointer;
+  outline: none;
+}
+
+.report-world-pin-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: #1f2937;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.report-world-pin-label.is-selected {
+  font-size: 12px;
+  fill: var(--color-primary);
+}
+
+.report-world-home-label {
+  font-size: 10px;
+  font-weight: 700;
+  fill: #047857;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 2.5px;
+  pointer-events: none;
+}
+
+/* Passport Stamp Collection Cards */
+.report-stamps-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 560px) {
+  .report-stamps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .report-stamps-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.passport-stamp-card {
+  text-align: left;
+  width: 100%;
+  background-color: var(--color-surface);
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+.passport-stamp-card:hover {
+  border-color: var(--color-primary);
+  background-color: var(--color-bg);
+  transform: translateY(-1px);
+}
+
+.passport-stamp-card.is-selected {
+  border-style: solid;
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-light);
+  box-shadow: var(--shadow-sm);
+}
+
+.stamp-card-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.stamp-flag {
+  font-size: 1.55rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.stamp-city-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.stamp-city-name {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--color-text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stamp-country-code {
+  font-size: 0.74rem;
+  color: var(--color-text-sub);
+}
+
+.stamp-count-seal {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--color-primary);
+  border: 1.5px solid var(--color-primary);
+  border-radius: var(--radius-full);
+  padding: 2px 8px;
+  transform: rotate(-4deg);
+}
+
+.stamp-greeting-box {
+  background-color: var(--color-bg);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.passport-stamp-card.is-selected .stamp-greeting-box {
+  background-color: rgba(255, 255, 255, 0.78);
+}
+
+.stamp-greeting-native {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.stamp-greeting-pron {
+  font-size: 0.73rem;
+  color: var(--color-text-sub);
+}
+
+.stamp-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.stamp-tz-pill {
+  font-weight: 600;
+  color: var(--color-text-sub);
+}
+
+.stamp-dist-text {
+  font-weight: 600;
+}
+
+

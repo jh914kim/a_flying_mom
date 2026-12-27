@@ -3,15 +3,46 @@
  * Manages user-defined home location, address geocoding via Kakao Postcode, GPS lookup, and Leaflet interactive map picker.
  */
 
-import { getHomeBase, saveHomeBase, resetHomeBase, GWACHEON_BASE, calculateCommuteMinutes } from './airports.js';
+import {
+  getHomeBase,
+  saveHomeBase,
+  resetHomeBase,
+  GWACHEON_BASE,
+  calculateAutoCommuteMinutes,
+  getCommuteOverrides,
+  saveCommuteOverrides,
+  clearCommuteOverrides,
+  getBriefingSettings,
+  saveBriefingSettings,
+  resetBriefingSettings,
+  DEFAULT_BRIEFING_SETTINGS
+} from './airports.js?v=16';
 import { getCurrentThemeConfig } from './theme.js';
+import { showToast, showConfirm } from './ui-feedback.js?v=16';
 
 function updateHomeCommutePreview(lat, lng) {
   const previewEl = document.getElementById('home-commute-preview');
   if (!previewEl || isNaN(lat) || isNaN(lng)) return;
-  const icnMin = calculateCommuteMinutes({ lat, lng }, { code: 'ICN', lat: 37.4602, lng: 126.4407 });
-  const gmpMin = calculateCommuteMinutes({ lat, lng }, { code: 'GMP', lat: 37.5583, lng: 126.7906 });
-  previewEl.textContent = `인천공항(T2) 약 ${icnMin}분 · 김포공항 약 ${gmpMin}분`;
+
+  const icnAuto = calculateAutoCommuteMinutes({ lat, lng }, { code: 'ICN', lat: 37.4602, lng: 126.4407 });
+  const gmpAuto = calculateAutoCommuteMinutes({ lat, lng }, { code: 'GMP', lat: 37.5583, lng: 126.7906 });
+
+  const icnInput = document.getElementById('input-commute-icn');
+  const gmpInput = document.getElementById('input-commute-gmp');
+  const icnManual = icnInput && icnInput.value.trim() !== '' ? parseInt(icnInput.value, 10) : null;
+  const gmpManual = gmpInput && gmpInput.value.trim() !== '' ? parseInt(gmpInput.value, 10) : null;
+
+  if (icnInput) icnInput.placeholder = `자동 ${icnAuto}분`;
+  if (gmpInput) gmpInput.placeholder = `자동 ${gmpAuto}분`;
+
+  const icnText = (Number.isFinite(icnManual) && icnManual >= 10)
+    ? `${icnManual}분(직접)`
+    : `약 ${icnAuto}분`;
+  const gmpText = (Number.isFinite(gmpManual) && gmpManual >= 10)
+    ? `${gmpManual}분(직접)`
+    : `약 ${gmpAuto}분`;
+
+  previewEl.textContent = `인천공항(T2) ${icnText} · 김포공항 ${gmpText}`;
 }
 
 let pickerMap = null;
@@ -21,6 +52,7 @@ let pickerMarker = null;
  * Initializes home location manager event listeners
  */
 export function initHomeManager() {
+  const modal = document.getElementById('home-modal');
   const btnOpen = document.getElementById('btn-open-home-modal');
   const btnClose = document.getElementById('btn-close-home-modal');
   const btnCancel = document.getElementById('btn-cancel-home');
@@ -31,6 +63,8 @@ export function initHomeManager() {
   const addrInput = document.getElementById('input-home-address');
   const latInput = document.getElementById('input-home-lat');
   const lngInput = document.getElementById('input-home-lng');
+  const icnInput = document.getElementById('input-commute-icn');
+  const gmpInput = document.getElementById('input-commute-gmp');
 
   btnOpen?.addEventListener('click', () => {
     openHomeModal();
@@ -79,6 +113,30 @@ export function initHomeManager() {
 
   latInput?.addEventListener('change', updateFromCoords);
   lngInput?.addEventListener('change', updateFromCoords);
+
+  const refreshPreview = () => {
+    const lat = parseFloat(latInput?.value);
+    const lng = parseFloat(lngInput?.value);
+    if (!isNaN(lat) && !isNaN(lng)) {
+      updateHomeCommutePreview(lat, lng);
+    }
+  };
+  icnInput?.addEventListener('input', refreshPreview);
+  gmpInput?.addEventListener('input', refreshPreview);
+
+  // Close on backdrop click & Escape key
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      closeHomeModal();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && modal.classList.contains('is-active')) {
+      const confirmModal = document.getElementById('app-confirm-modal');
+      if (confirmModal && confirmModal.classList.contains('is-active')) return;
+      closeHomeModal();
+    }
+  });
 }
 
 /**
@@ -89,11 +147,18 @@ export function openHomeModal() {
   if (!modal) return;
 
   const currentHome = getHomeBase();
+  const commuteOverrides = getCommuteOverrides();
+  const briefingSettings = getBriefingSettings();
+
   const nameInput = document.getElementById('input-home-name');
   const addrInput = document.getElementById('input-home-address');
   const detailInput = document.getElementById('input-home-address-detail');
   const latInput = document.getElementById('input-home-lat');
   const lngInput = document.getElementById('input-home-lng');
+  const icnInput = document.getElementById('input-commute-icn');
+  const gmpInput = document.getElementById('input-commute-gmp');
+  const domBriefInput = document.getElementById('input-briefing-domestic');
+  const intlBriefInput = document.getElementById('input-briefing-international');
   const displayName = document.getElementById('home-display-name');
   const displayAddress = document.getElementById('home-display-address');
   const currentBadge = document.getElementById('home-current-badge');
@@ -103,6 +168,11 @@ export function openHomeModal() {
   if (detailInput) detailInput.value = '';
   if (latInput) latInput.value = Number(currentHome.lat).toFixed(6);
   if (lngInput) lngInput.value = Number(currentHome.lng).toFixed(6);
+
+  if (icnInput) icnInput.value = typeof commuteOverrides.ICN === 'number' ? String(commuteOverrides.ICN) : '';
+  if (gmpInput) gmpInput.value = typeof commuteOverrides.GMP === 'number' ? String(commuteOverrides.GMP) : '';
+  if (domBriefInput) domBriefInput.value = String(briefingSettings.domesticMinutes ?? DEFAULT_BRIEFING_SETTINGS.domesticMinutes);
+  if (intlBriefInput) intlBriefInput.value = String(briefingSettings.internationalMinutes ?? DEFAULT_BRIEFING_SETTINGS.internationalMinutes);
 
   if (displayName) displayName.textContent = currentHome.name || '우리 집';
   if (displayAddress) displayAddress.textContent = currentHome.address || '대한민국';
@@ -290,7 +360,7 @@ async function geocodeAddress(query) {
  */
 export function handleDaumPostcode() {
   if (!window.daum || !window.daum.Postcode) {
-    alert('카카오 주소 검색 모듈을 불러오는 중입니다. 잠시 후 다시 시도해주세요.');
+    showToast('카카오 주소 검색 모듈을 불러오는 중입니다. 잠시 후 다시 시도해주세요.', 'warning');
     return;
   }
 
@@ -360,7 +430,7 @@ async function reverseGeocode(lat, lng) {
  */
 function handleGpsLocation() {
   if (!navigator.geolocation) {
-    alert('사용 중인 브라우저 또는 기기에서 GPS 위치 기능을 지원하지 않습니다.');
+    showToast('사용 중인 브라우저 또는 기기에서 GPS 위치 기능을 지원하지 않습니다.', 'error');
     return;
   }
 
@@ -384,21 +454,21 @@ function handleGpsLocation() {
         pickerMap.setView([lat, lng], 15);
       }
       reverseGeocode(lat, lng);
-      alert('현재 위치 좌표가 설정되었습니다. 상세 주소와 명칭을 확인한 뒤 [저장하기]를 눌러주세요.');
+      showToast('현재 위치 좌표가 설정되었습니다. 명칭과 이동시간을 확인한 뒤 [저장하기]를 눌러주세요.', 'success');
     },
-    (err) => {
+    () => {
       if (btnGps) {
         btnGps.disabled = false;
         btnGps.innerHTML = originalText;
       }
-      alert('현재 위치를 가져오지 못했습니다. 위치 권한 허용 여부를 확인해주세요. 지도를 직접 터치하여 지정할 수도 있습니다.');
+      showToast('현재 위치를 가져오지 못했습니다. 위치 권한을 확인하거나 지도를 직접 터치해 지정해주세요.', 'warning', 4200);
     },
     { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
   );
 }
 
 /**
- * Save home location
+ * Save home location, commute time overrides, and briefing lead times
  */
 function handleSaveHome() {
   const nameInput = document.getElementById('input-home-name');
@@ -406,6 +476,10 @@ function handleSaveHome() {
   const detailInput = document.getElementById('input-home-address-detail');
   const latInput = document.getElementById('input-home-lat');
   const lngInput = document.getElementById('input-home-lng');
+  const icnInput = document.getElementById('input-commute-icn');
+  const gmpInput = document.getElementById('input-commute-gmp');
+  const domBriefInput = document.getElementById('input-briefing-domestic');
+  const intlBriefInput = document.getElementById('input-briefing-international');
 
   const name = (nameInput?.value || '').trim() || '우리 집';
   const baseAddr = (addrInput?.value || '').trim();
@@ -420,7 +494,36 @@ function handleSaveHome() {
   const lng = parseFloat(lngInput?.value);
 
   if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-    alert('유효한 위도와 경도 좌표를 지정해주세요. (지도를 클릭하거나 주소를 검색하면 자동으로 입력됩니다.)');
+    showToast('유효한 위도와 경도 좌표를 지정해주세요. (지도 터치 또는 주소 검색 이용)', 'error');
+    return;
+  }
+
+  const icnRaw = (icnInput?.value || '').trim();
+  const gmpRaw = (gmpInput?.value || '').trim();
+  const overrides = {};
+  if (icnRaw !== '') {
+    const icnVal = Number(icnRaw);
+    if (!Number.isFinite(icnVal) || icnVal < 10 || icnVal > 240) {
+      showToast('인천공항 이동시간은 10~240분 사이로 입력하거나 비워두세요(자동 계산).', 'error');
+      icnInput?.focus();
+      return;
+    }
+    overrides.ICN = Math.round(icnVal);
+  }
+  if (gmpRaw !== '') {
+    const gmpVal = Number(gmpRaw);
+    if (!Number.isFinite(gmpVal) || gmpVal < 10 || gmpVal > 240) {
+      showToast('김포공항 이동시간은 10~240분 사이로 입력하거나 비워두세요(자동 계산).', 'error');
+      gmpInput?.focus();
+      return;
+    }
+    overrides.GMP = Math.round(gmpVal);
+  }
+
+  const domBrief = Number((domBriefInput?.value || '').trim() || DEFAULT_BRIEFING_SETTINGS.domesticMinutes);
+  const intlBrief = Number((intlBriefInput?.value || '').trim() || DEFAULT_BRIEFING_SETTINGS.internationalMinutes);
+  if (!Number.isFinite(domBrief) || domBrief < 15 || domBrief > 240 || !Number.isFinite(intlBrief) || intlBrief < 15 || intlBrief > 300) {
+    showToast('브리핑 시작 시간은 국내선 15~240분, 국제선 15~300분 사이로 입력해주세요.', 'error');
     return;
   }
 
@@ -438,22 +541,35 @@ function handleSaveHome() {
     tz: 'Asia/Seoul'
   };
 
+  saveCommuteOverrides(overrides);
+  saveBriefingSettings({
+    domesticMinutes: domBrief,
+    internationalMinutes: intlBrief
+  });
   const ok = saveHomeBase(homeData);
   if (ok) {
     closeHomeModal();
-    alert(`집 위치가 "${name}"(으)로 성공적으로 등록되었습니다.`);
+    showToast(`집 위치("${name}")와 이동·브리핑 설정이 저장되었습니다.`, 'success');
   } else {
-    alert('저장 중 오류가 발생했습니다.');
+    showToast('저장 중 오류가 발생했습니다.', 'error');
   }
 }
 
 /**
- * Reset home location to Gwacheon default
+ * Reset home location, commute overrides, and briefing lead times to defaults
  */
-function handleResetHome() {
-  if (confirm('집 위치를 기본값(과천 본가)으로 복원하시겠습니까?')) {
+async function handleResetHome() {
+  const confirmed = await showConfirm({
+    title: '기본값 복원',
+    message: '집 위치(과천 본가)와 공항 이동·브리핑 시간을 모두 기본값으로 복원할까요?',
+    confirmText: '복원하기',
+    cancelText: '취소'
+  });
+  if (confirmed) {
+    clearCommuteOverrides();
+    resetBriefingSettings();
     resetHomeBase();
-    openHomeModal(); // re-populate
-    alert('집 위치가 기본값(과천 본가)으로 복원되었습니다.');
+    openHomeModal();
+    showToast('집 위치 및 이동·브리핑 설정이 기본값으로 복원되었습니다.', 'success');
   }
 }

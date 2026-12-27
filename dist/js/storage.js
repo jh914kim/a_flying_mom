@@ -4,8 +4,20 @@
  * atomic transactions, quota error catching, and cross-tab synchronization.
  */
 
-import { getAirport } from './airports.js';
-import { isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=15';
+import {
+  getAirport,
+  getHomeBase,
+  saveHomeBase,
+  resetHomeBase,
+  getCommuteOverrides,
+  saveCommuteOverrides,
+  clearCommuteOverrides,
+  getBriefingSettings,
+  saveBriefingSettings,
+  resetBriefingSettings
+} from './airports.js?v=16';
+import { parseFlightTime } from './timezone.js';
+import { isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=16';
 
 const STORAGE_KEY_PREFIX = 'flyingmom_schedule_';
 const STORAGE_INDEX_KEY = 'flyingmom_months_index';
@@ -78,43 +90,62 @@ export function getMonthSchedule(monthStr) {
 }
 
 /**
- * Deep validation of a flight object
+ * Deep validation of a flight object (including UTC departure/arrival order check)
  */
-export function validateFlight(flight, index = 0) {
+export function validateFlight(flight, index = 0, timeBasis = 'local') {
   const errors = [];
   if (!flight || typeof flight !== 'object') {
     return [`${index + 1}번 행: 유효하지 않은 비행 데이터 형식입니다.`];
   }
 
   const { number, from, to, departure, arrival } = flight;
+  const isSpecial = isSkdExceptionCode(number);
 
   if (!number || typeof number !== 'string' || !number.trim()) {
     errors.push(`${index + 1}번 행: 편명을 입력해주세요.`);
   }
 
+  const fromValid = Boolean(from && typeof from === 'string' && /^[A-Za-z]{3}$/.test(from.trim()) && getAirport(from.trim()));
   if (!from || typeof from !== 'string' || !/^[A-Za-z]{3}$/.test(from.trim())) {
     errors.push(`${index + 1}번 행: 출발 공항 3자리 IATA 코드를 올바르게 입력해주세요 (예: ICN).`);
   } else if (!getAirport(from.trim())) {
     errors.push(`${index + 1}번 행: 출발 공항(${from.trim().toUpperCase()})은 등록되지 않은 IATA 공항 코드입니다.`);
   }
 
+  const toValid = Boolean(to && typeof to === 'string' && /^[A-Za-z]{3}$/.test(to.trim()) && getAirport(to.trim()));
   if (!to || typeof to !== 'string' || !/^[A-Za-z]{3}$/.test(to.trim())) {
     errors.push(`${index + 1}번 행: 도착 공항 3자리 IATA 코드를 올바르게 입력해주세요 (예: LHR).`);
   } else if (!getAirport(to.trim())) {
     errors.push(`${index + 1}번 행: 도착 공항(${to.trim().toUpperCase()})은 등록되지 않은 IATA 공항 코드입니다.`);
   }
 
-  if (from && to && from.trim().toUpperCase() === to.trim().toUpperCase() && !isSkdExceptionCode(number)) {
+  if (from && to && from.trim().toUpperCase() === to.trim().toUpperCase() && !isSpecial) {
     errors.push(`${index + 1}번 행: 출발 공항과 도착 공항이 동일합니다.`);
   }
 
   const isoRegex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-  if (!departure || !isoRegex.test(departure)) {
+  const depFormatValid = Boolean(departure && isoRegex.test(departure));
+  const arrFormatValid = Boolean(arrival && isoRegex.test(arrival));
+
+  if (!depFormatValid) {
     errors.push(`${index + 1}번 행: 출발 날짜/시각을 YYYY-MM-DDTHH:mm 형식으로 입력해주세요.`);
   }
 
-  if (!arrival || !isoRegex.test(arrival)) {
+  if (!arrFormatValid) {
     errors.push(`${index + 1}번 행: 도착 날짜/시각을 YYYY-MM-DDTHH:mm 형식으로 입력해주세요.`);
+  }
+
+  if (depFormatValid && arrFormatValid && fromValid && toValid) {
+    const depRes = parseFlightTime(departure, from.trim().toUpperCase(), timeBasis);
+    const arrRes = parseFlightTime(arrival, to.trim().toUpperCase(), timeBasis);
+    if (depRes.date && arrRes.date) {
+      const diffMs = arrRes.date.getTime() - depRes.date.getTime();
+      if (!isSpecial && diffMs <= 0) {
+        errors.push(`${index + 1}번 행: 도착 시각이 출발 시각보다 빠르거나 같습니다 (현지 시간대 반영 기준). 날짜와 시간 기준을 확인해주세요.`);
+      } else if (isSpecial && diffMs < 0) {
+        errors.push(`${index + 1}번 행: 종료 시각이 시작 시각보다 빠릅니다.`);
+      }
+    }
   }
 
   return errors;
@@ -141,12 +172,24 @@ export function validateMonthSchedule(data) {
     errors.push('시간 기준 설정(local 또는 korea)이 올바르지 않습니다.');
   }
 
+  const basis = ['local', 'korea'].includes(data.timeBasis) ? data.timeBasis : 'local';
+
   if (!Array.isArray(data.flights)) {
     errors.push('비행 목록이 배열 형식이 아닙니다.');
   } else {
+    const seenKeys = new Map();
     data.flights.forEach((f, idx) => {
-      const flightErrors = validateFlight(f, idx);
+      const flightErrors = validateFlight(f, idx, basis);
       errors.push(...flightErrors);
+
+      if (f && typeof f === 'object' && f.number && f.from && f.to && f.departure) {
+        const dupKey = `${String(f.number).trim().toUpperCase()}|${String(f.from).trim().toUpperCase()}|${String(f.to).trim().toUpperCase()}|${String(f.departure).trim()}`;
+        if (seenKeys.has(dupKey)) {
+          errors.push(`${idx + 1}번 행: ${seenKeys.get(dupKey) + 1}번 행과 동일한 일정(${String(f.number).trim().toUpperCase()}, ${f.departure})이 중복되어 있습니다.`);
+        } else {
+          seenKeys.set(dupKey, idx);
+        }
+      }
     });
 
     // Validation rule: Standby duties must never overlap with active flight schedules
@@ -172,6 +215,21 @@ export function validateMonthSchedule(data) {
 }
 
 /**
+ * Sort flight items chronologically by UTC departure timestamp
+ */
+export function sortFlightsChronologically(flights, timeBasis = 'local') {
+  if (!Array.isArray(flights)) return [];
+  return [...flights].sort((a, b) => {
+    const aDep = parseFlightTime(a?.departure, a?.from, timeBasis)?.date?.getTime();
+    const bDep = parseFlightTime(b?.departure, b?.from, timeBasis)?.date?.getTime();
+    if (Number.isFinite(aDep) && Number.isFinite(bDep) && aDep !== bDep) {
+      return aDep - bDep;
+    }
+    return String(a?.departure || '').localeCompare(String(b?.departure || ''));
+  });
+}
+
+/**
  * Save schedule for a specific month.
  * Overwrites that specific month while keeping other months intact.
  * Throws on storage quota or access restriction without displaying false success.
@@ -184,17 +242,22 @@ export function saveMonthSchedule(schedule) {
 
   const month = schedule.month;
   const key = STORAGE_KEY_PREFIX + month;
-  const payload = JSON.stringify({
-    month: schedule.month,
-    home: schedule.home.toUpperCase(),
-    timeBasis: schedule.timeBasis,
-    flights: schedule.flights.map(f => ({
+  const normalizedFlights = sortFlightsChronologically(
+    schedule.flights.map(f => ({
       number: f.number.trim().toUpperCase(),
       from: f.from.trim().toUpperCase(),
       to: f.to.trim().toUpperCase(),
       departure: f.departure.trim(),
       arrival: f.arrival.trim()
     })),
+    schedule.timeBasis
+  );
+
+  const payload = JSON.stringify({
+    month: schedule.month,
+    home: schedule.home.toUpperCase(),
+    timeBasis: schedule.timeBasis,
+    flights: normalizedFlights,
     updatedAt: new Date().toISOString()
   });
 
@@ -250,6 +313,154 @@ export function getAllSavedSchedules() {
     if (s) allMonths.push(s);
   }
   return allMonths;
+}
+
+/**
+ * Export full application backup (all months + home base + commute/briefing settings + theme)
+ */
+export function exportFullBackup() {
+  const schedules = {};
+  for (const m of getSavedMonths()) {
+    const s = getMonthSchedule(m);
+    if (s) schedules[m] = s;
+  }
+
+  let customHomeBase = null;
+  try {
+    const rawHome = localStorage.getItem('flyingmom_home_base');
+    if (rawHome) customHomeBase = JSON.parse(rawHome);
+  } catch (_) {}
+
+  let theme = 'default';
+  let kimcrewSwim = null;
+  try {
+    theme = localStorage.getItem('flyingmom_theme') || 'default';
+    kimcrewSwim = localStorage.getItem('flyingmom_kimcrew_swim');
+  } catch (_) {}
+
+  return {
+    app: 'aflyingmom',
+    type: 'full_backup',
+    version: '2.0',
+    exportedAt: new Date().toISOString(),
+    schedules,
+    settings: {
+      homeBase: customHomeBase,
+      commuteOverrides: getCommuteOverrides(),
+      briefingSettings: getBriefingSettings(),
+      theme,
+      kimcrewSwim
+    }
+  };
+}
+
+/**
+ * Deep-validate a full backup bundle before touching localStorage
+ */
+export function validateFullBackup(data) {
+  const errors = [];
+  if (!data || typeof data !== 'object' || data.type !== 'full_backup') {
+    return { valid: false, errors: ['전체 백업 파일 형식이 아닙니다.'] };
+  }
+
+  if (!data.schedules || typeof data.schedules !== 'object' || Array.isArray(data.schedules)) {
+    return { valid: false, errors: ['백업 파일의 월별 일정(schedules) 구조가 올바르지 않습니다.'] };
+  }
+
+  const monthKeys = Object.keys(data.schedules);
+  for (const monthKey of monthKeys) {
+    const sched = data.schedules[monthKey];
+    if (!sched || typeof sched !== 'object') {
+      errors.push(`${monthKey}: 월별 일정 데이터가 손상되었습니다.`);
+      continue;
+    }
+    const candidate = {
+      ...sched,
+      month: sched.month || monthKey,
+      home: sched.home || 'ICN',
+      timeBasis: ['local', 'korea'].includes(sched.timeBasis) ? sched.timeBasis : 'local'
+    };
+    const res = validateMonthSchedule(candidate);
+    if (!res.valid) {
+      errors.push(`[${monthKey}] ${res.errors.join(' / ')}`);
+    }
+  }
+
+  if (data.settings && data.settings.homeBase) {
+    const hb = data.settings.homeBase;
+    if (typeof hb.lat !== 'number' || typeof hb.lng !== 'number' || isNaN(hb.lat) || isNaN(hb.lng)) {
+      errors.push('백업 파일의 집 위치 좌표가 올바르지 않습니다.');
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    monthCount: monthKeys.length,
+    flightCount: monthKeys.reduce((acc, k) => acc + (Array.isArray(data.schedules[k]?.flights) ? data.schedules[k].flights.length : 0), 0)
+  };
+}
+
+/**
+ * Atomically validate and restore a full backup bundle
+ */
+export function importFullBackup(data) {
+  const check = validateFullBackup(data);
+  if (!check.valid) {
+    return { success: false, errors: check.errors };
+  }
+
+  const savedMonths = [];
+  for (const [monthKey, sched] of Object.entries(data.schedules)) {
+    const candidate = {
+      ...sched,
+      month: sched.month || monthKey,
+      home: sched.home || 'ICN',
+      timeBasis: ['local', 'korea'].includes(sched.timeBasis) ? sched.timeBasis : 'local'
+    };
+    const res = saveMonthSchedule(candidate);
+    if (!res.success) {
+      return { success: false, errors: res.errors };
+    }
+    savedMonths.push(candidate.month);
+  }
+
+  const settings = data.settings || {};
+  if (settings.homeBase) {
+    saveHomeBase(settings.homeBase);
+  } else if (settings.homeBase === null) {
+    resetHomeBase();
+  }
+
+  if (settings.commuteOverrides && typeof settings.commuteOverrides === 'object') {
+    saveCommuteOverrides(settings.commuteOverrides);
+  } else {
+    clearCommuteOverrides();
+  }
+
+  if (settings.briefingSettings && typeof settings.briefingSettings === 'object') {
+    saveBriefingSettings(settings.briefingSettings);
+  } else {
+    resetBriefingSettings();
+  }
+
+  try {
+    if (settings.theme && typeof settings.theme === 'string') {
+      localStorage.setItem('flyingmom_theme', settings.theme);
+    }
+    if (settings.kimcrewSwim !== null && settings.kimcrewSwim !== undefined) {
+      localStorage.setItem('flyingmom_kimcrew_swim', String(settings.kimcrewSwim));
+    }
+  } catch (_) {}
+
+  notifyChangeListeners({ type: 'full_backup_restored', months: savedMonths });
+
+  return {
+    success: true,
+    monthCount: savedMonths.length,
+    flightCount: check.flightCount,
+    theme: settings.theme || null
+  };
 }
 
 /**

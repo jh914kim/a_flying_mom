@@ -17,12 +17,12 @@
  *     Footer meta: "출발·도착 현지 시각 · 도착 10월 21일 (수)"
  */
 
-import { getMonthSchedule } from './storage.js?v=15';
-import { getAirport, isKoreaBase } from './airports.js';
+import { getMonthSchedule } from './storage.js?v=16';
+import { getAirport, isKoreaBase } from './airports.js?v=16';
 import { formatInTz, getWeekdayInTz, parseFlightTime, parseLocalToUTC, formatKoreanMonthDayWeekday } from './timezone.js';
-import { getSortedFlightTimeline } from './location-engine.js?v=15';
-import { extractJourneys, getJourneysForMonth, getShortCityName } from './journey.js?v=15';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=15';
+import { getSortedFlightTimeline } from './location-engine.js?v=16';
+import { extractJourneys, getJourneysForMonth, getShortCityName } from './journey.js?v=16';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=16';
 
 const KOREA_TZ = 'Asia/Seoul';
 const LIST_COLLAPSED_LIMIT = 5;
@@ -66,6 +66,17 @@ export function nextCalendarMonth() {
   const nextDate = new Date(y, m, 1);
   currentCalendarYearMonth = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`;
   selectedDateStr = null; // Clear date selection on month navigation
+  isListExpanded = false;
+  renderCalendar();
+}
+
+/**
+ * Jumps calendar directly back to the current KST month
+ */
+export function goToTodayCalendar() {
+  const nowKstIso = formatInTz(new Date(), KOREA_TZ, { formatType: 'iso' });
+  currentCalendarYearMonth = nowKstIso.slice(0, 7);
+  selectedDateStr = null;
   isListExpanded = false;
   renderCalendar();
 }
@@ -428,6 +439,12 @@ export function renderCalendar() {
   const [year, month] = currentCalendarYearMonth.split('-').map(Number);
   if (titleEl) {
     titleEl.textContent = `${year}년 ${month}월`;
+  }
+
+  const todayBtn = document.getElementById('btn-cal-today');
+  if (todayBtn) {
+    const todayMonth = formatInTz(new Date(), KOREA_TZ, { formatType: 'iso' }).slice(0, 7);
+    todayBtn.classList.toggle('is-current-month', currentCalendarYearMonth === todayMonth && !selectedDateStr);
   }
 
   const { hasMonthSchedule, flights: monthFlights } = getMonthNormalizedFlights(currentCalendarYearMonth);

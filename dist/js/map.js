@@ -10,8 +10,8 @@
  * - Calculation: Airplane location & flight paths are calculated by the app based on registered schedules.
  */
 
-import { GWACHEON_BASE, getHomeBase } from './airports.js';
-import { STATUS_TYPES } from './location-engine.js?v=15';
+import { GWACHEON_BASE, getHomeBase } from './airports.js?v=16';
+import { STATUS_TYPES } from './location-engine.js?v=16';
 import { NATURAL_EARTH_WORLD } from './natural-earth.js';
 import { CUSTOM_MAP_STYLE } from './map-style.js';
 import { getCurrentThemeConfig, onThemeChange } from './theme.js';
@@ -121,8 +121,9 @@ export async function initMap(containerId = 'map-canvas') {
   }
 
   // Create Leaflet instance (City zoom 7, world minZoom 2)
+  const initialHome = getHomeBase();
   mapInstance = L.map(containerId, {
-    center: [GWACHEON_BASE.lat, GWACHEON_BASE.lng],
+    center: [initialHome.lat, initialHome.lng],
     zoom: 7,
     minZoom: 2,
     maxZoom: 14,
@@ -900,7 +901,7 @@ export function updateMapWithStatus(statusData, preserveCamera = false) {
 
       const homeEndMarker = L.marker(homeCoords, {
         icon: createHomeIcon(L, theme.primaryColor, theme.id)
-      }).bindTooltip('우리 집', { direction: 'top', offset: isMascot ? [0, -19] : [0, -34] });
+      }).bindTooltip(getHomeBase().name || '우리 집', { direction: 'top', offset: isMascot ? [0, -19] : [0, -34] });
       homeEndMarker.addTo(mapInstance);
       currentMarkers.push(homeEndMarker);
 
@@ -919,13 +920,17 @@ export function updateMapWithStatus(statusData, preserveCamera = false) {
       }).addTo(mapInstance);
       currentPolylineLayers.push(routeLine);
     }
-  } else if (statusData.status === STATUS_TYPES.BRIEFING) {
+  } else if (statusData.status === STATUS_TYPES.BRIEFING || statusData.status === STATUS_TYPES.SPECIAL_DUTY) {
     const isMascot = theme.id === 'hellokitty' || theme.id === 'rilakkuma' || theme.id === 'doraemon' || theme.id === 'kimcrew';
+    const isBriefing = statusData.status === STATUS_TYPES.BRIEFING;
     currentMarker = L.marker(coords, {
       icon: createBriefingIcon(L, theme.primaryColor, theme.id),
       zIndexOffset: 1000
     });
-    currentMarker.bindTooltip(statusData.locationName ? `브리핑 중 · ${statusData.locationName}` : '비행 브리핑 중', {
+    const tooltipText = isBriefing
+      ? (statusData.locationName ? `브리핑 중 · ${statusData.locationName}` : '비행 브리핑 중')
+      : `${statusData.badgeText || '근무 중'} · ${statusData.locationName || ''}`;
+    currentMarker.bindTooltip(tooltipText, {
       direction: 'top',
       offset: isMascot ? [0, -22] : [0, -34]
     });
@@ -1033,11 +1038,16 @@ export function updateMapWithStatus(statusData, preserveCamera = false) {
   // Update Map Overlay Text Bar
   updateMapOverlayBar(statusData);
 
-  // Initial Camera Positioning: In-flight 5, City/Home 7, World 2
+  // Initial Camera Positioning: In-flight 5, City/Home 7, Commute 10, World 2
   if (!preserveCamera) {
     if (statusData.status === STATUS_TYPES.IN_FLIGHT) {
       mapInstance.setView(coords, 5);
-    } else if (statusData.status === STATUS_TYPES.HOME || statusData.status === STATUS_TYPES.OVERSEAS_STAY || statusData.status === STATUS_TYPES.BRIEFING) {
+    } else if (
+      statusData.status === STATUS_TYPES.HOME ||
+      statusData.status === STATUS_TYPES.OVERSEAS_STAY ||
+      statusData.status === STATUS_TYPES.BRIEFING ||
+      statusData.status === STATUS_TYPES.SPECIAL_DUTY
+    ) {
       mapInstance.setView(coords, 7);
     } else if (statusData.status === STATUS_TYPES.COMMUTE_DEPARTURE || statusData.status === STATUS_TYPES.COMMUTE_RETURN) {
       mapInstance.setView(coords, 10);
@@ -1073,11 +1083,17 @@ function updateMapOverlayBar(statusData) {
   } else if (statusData.status === STATUS_TYPES.COMMUTE_DEPARTURE) {
     textEl.textContent = `출근 중 · ${statusData.destCityName} 이동 중 (브리핑까지 약 ${statusData.remainingFormatted})`;
   } else if (statusData.status === STATUS_TYPES.COMMUTE_RETURN) {
-    textEl.textContent = `퇴근 중 · 우리 집 이동 중 (집 도착까지 약 ${statusData.remainingFormatted})`;
+    const homeLabel = statusData.destCityName || '우리 집';
+    textEl.textContent = `퇴근 중 · ${homeLabel} 이동 중 (도착까지 약 ${statusData.remainingFormatted})`;
   } else if (statusData.status === STATUS_TYPES.BRIEFING) {
     const nextAp = statusData.nextFlight && statusData.nextFlight.arrAirport;
     const nextCity = nextAp ? nextAp.city.split('/')[0] : (statusData.nextFlight ? statusData.nextFlight.to : '');
     textEl.textContent = `${statusData.locationName} · 브리핑 중 (다음 목적지: ${nextCity} · 출발 ${statusData.remainingFormatted} 전)`;
+  } else if (statusData.status === STATUS_TYPES.SPECIAL_DUTY) {
+    const nextAp = statusData.nextFlight && statusData.nextFlight.arrAirport;
+    const nextCity = nextAp ? nextAp.city.split('/')[0] : (statusData.nextFlight ? statusData.nextFlight.to : '');
+    const nextPart = nextCity ? ` · 다음 일정 ${nextCity}` : '';
+    textEl.textContent = `${statusData.badgeText} · ${statusData.locationName}${nextPart}`;
   } else if (statusData.nextFlight) {
     const nextAp = statusData.nextFlight.arrAirport;
     const nextCity = nextAp ? nextAp.city.split('/')[0] : statusData.nextFlight.to;
@@ -1105,8 +1121,8 @@ function updateMapOverlayBar(statusData) {
     }
 
     const timeSuffix = timeRemStr ? ` · ${timeRemStr}` : '';
-    const locPrefix = (statusData.status === STATUS_TYPES.HOME || currentLoc === '우리 집')
-      ? '우리 집'
+    const locPrefix = statusData.status === STATUS_TYPES.HOME
+      ? (statusData.cityHighlight || '우리 집')
       : `${currentLoc} 체류 중`;
     textEl.textContent = `${locPrefix} · 다음 일정 ${nextCity}${timeSuffix}`;
   } else {
@@ -1132,6 +1148,10 @@ export function focusCurrentLocation() {
     return;
   }
   const coords = lastStatusData.coords;
-  const targetZoom = lastStatusData.status === STATUS_TYPES.IN_FLIGHT ? 5 : 7;
+  const targetZoom = lastStatusData.status === STATUS_TYPES.IN_FLIGHT
+    ? 5
+    : (lastStatusData.status === STATUS_TYPES.COMMUTE_DEPARTURE || lastStatusData.status === STATUS_TYPES.COMMUTE_RETURN)
+      ? 10
+      : 7;
   mapInstance.setView(coords, targetZoom);
 }
