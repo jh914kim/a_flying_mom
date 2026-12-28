@@ -1738,8 +1738,10 @@ html[data-theme="kimcrew"] .calendar-list-card::before {
   font-size: 1.45rem;
   font-weight: 700;
   color: var(--color-text-main);
-  line-height: 1.3;
+  line-height: 1.32;
   letter-spacing: -0.02em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .status-city-highlight {
@@ -1751,33 +1753,32 @@ html[data-theme="kimcrew"] .calendar-list-card::before {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  flex-wrap: nowrap;
-  margin-top: 4px;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  margin-top: 5px;
 }
 
 .status-sub-desc {
   font-size: 0.88rem;
   color: var(--color-text-sub);
   margin-top: 4px;
-  line-height: 1.4;
+  line-height: 1.42;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .status-desc-row .status-sub-desc {
   margin-top: 0;
   flex: 1 1 auto;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .status-remaining-time {
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   font-weight: 700;
   color: var(--color-primary);
   white-space: nowrap;
   flex-shrink: 0;
-  margin-left: auto;
 }
 
 /* In-flight Progress Bar */
@@ -1831,7 +1832,10 @@ html[data-theme="kimcrew"] .calendar-list-card::before {
   font-size: 0.78rem;
   color: var(--color-text-sub);
   font-weight: 500;
+  line-height: 1.35;
   margin-bottom: 2px;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .status-time-digital {
@@ -5701,22 +5705,23 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 6px;
+  margin-top: 9px;
 }
 
 .status-return-countdown-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 11px;
+  gap: 4px;
+  padding: 4px 9px;
   border-radius: var(--radius-full);
   background-color: var(--color-primary-light);
   border: 1px solid rgba(26, 115, 232, 0.22);
   color: var(--color-primary);
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   font-weight: 800;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .status-track-flight-slot {
@@ -5724,24 +5729,21 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
   align-items: center;
 }
 
-.journey-return-dday-row {
-  display: flex;
-  align-items: center;
-  margin: -4px 0 10px;
+.journey-home-time-sub {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  background-color: var(--color-primary-light);
+  border-radius: var(--radius-sm);
+  padding: 2px 7px;
+  line-height: 1.35;
+  word-break: keep-all;
 }
 
-.journey-return-dday-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  background-color: var(--color-primary-light);
-  border: 1px solid rgba(26, 115, 232, 0.2);
-  color: var(--color-primary);
-  font-size: 0.76rem;
+.journey-home-time-sub strong {
   font-weight: 800;
-  max-width: 100%;
 }
 
 .journey-track-hint {
@@ -5788,9 +5790,11 @@ html[data-theme="kimcrew"] .btn-kimcrew-swim-toggle {
 }
 
 .flight-track-chip.is-status-pill {
-  padding: 5px 11px;
-  font-size: 0.79rem;
+  padding: 4px 9px;
+  font-size: 0.74rem;
+  letter-spacing: -0.02em;
   background-color: var(--color-bg);
+  white-space: nowrap;
 }
 
 .flight-track-chip-arrow {

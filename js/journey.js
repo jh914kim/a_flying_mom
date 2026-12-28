@@ -4,10 +4,17 @@
  * Displays CURRENT JOURNEY or NEXT JOURNEY in Korea Standard Time (KST).
  */
 
-import { isKoreaBase, getAirport } from './airports.js?v=27';
-import { getSortedFlightTimeline } from './location-engine.js?v=27';
+import {
+  isKoreaBase,
+  getAirport,
+  getHomeBase,
+  calculateCommuteMinutes,
+  getBriefingSettings,
+  getPostArrivalSettings
+} from './airports.js?v=28';
+import { getSortedFlightTimeline } from './location-engine.js?v=28';
 import { formatInTz, formatKoreanMonthDayWeekday } from './timezone.js';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=27';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=28';
 
 const KOREA_TZ = 'Asia/Seoul';
 
@@ -250,6 +257,47 @@ function buildJourneyObject(flights) {
       ? `${startCity} ↔ ${mainCity}${mainCountry ? ` (${mainCountry})` : ''}`
       : `${startCity} ➔ ${mainCity}${mainCountry ? ` (${mainCountry})` : ''}`;
 
+  const formatShortKstDateTime = (utcDate) => {
+    if (!utcDate) return '';
+    const mdw = formatKoreanMonthDayWeekday(utcDate, KOREA_TZ); // e.g. "12월 28일 (월)"
+    const hhmm = formatInTz(utcDate, KOREA_TZ, { formatType: 'iso' }).slice(11, 16);
+    const compactDate = mdw.replace(/(\d+)월\s*(\d+)일/, '$1/$2');
+    return `${compactDate} ${hhmm}`;
+  };
+
+  const home = getHomeBase();
+  const homeName = home?.name || '우리 집';
+  let homeDepartureUtc = null;
+  let homeDepartureKstShort = '';
+  let homeDepartureBreakdown = '';
+  let homeArrivalUtc = null;
+  let homeArrivalKstShort = '';
+  let homeArrivalBreakdown = '';
+
+  if (!isSpecialDuty) {
+    if (departsKorea && firstFlight?.depUtc) {
+      const isDomesticDep = isKoreaBase(firstFlight.to) || (firstFlight.arrAirport && firstFlight.arrAirport.country === '대한민국');
+      const briefingSettings = getBriefingSettings();
+      const briefingMins = isDomesticDep ? briefingSettings.domesticMinutes : briefingSettings.internationalMinutes;
+      const depAp = firstFlight.depAirport || getAirport(firstFlight.from);
+      const commuteMins = calculateCommuteMinutes(home, depAp);
+      homeDepartureUtc = new Date(firstFlight.depUtc.getTime() - (briefingMins + commuteMins) * 60 * 1000);
+      homeDepartureKstShort = formatShortKstDateTime(homeDepartureUtc);
+      homeDepartureBreakdown = `브리핑 ${briefingMins}분 전 + 공항 이동 ${commuteMins}분 반영`;
+    }
+    if (arrivesKorea && lastFlight?.arrUtc) {
+      const isDomesticArr = isKoreaBase(lastFlight.from) || (lastFlight.depAirport && lastFlight.depAirport.country === '대한민국');
+      const postArrivalSettings = getPostArrivalSettings();
+      const postArrMins = isDomesticArr ? postArrivalSettings.domesticMinutes : postArrivalSettings.internationalMinutes;
+      const arrAp = lastFlight.arrAirport || getAirport(lastFlight.to);
+      const commuteMins = calculateCommuteMinutes(home, arrAp);
+      homeArrivalUtc = new Date(lastFlight.arrUtc.getTime() + (postArrMins + commuteMins) * 60 * 1000);
+      homeArrivalKstShort = formatShortKstDateTime(homeArrivalUtc);
+      const postLabel = isDomesticArr ? '퇴근 준비' : '입국 수속';
+      homeArrivalBreakdown = `${postLabel} ${postArrMins}분 + 귀가 이동 ${commuteMins}분 반영`;
+    }
+  }
+
   return {
     _id: `journey-${firstFlight.from}-${firstFlight.departure}-${lastFlight.to}-${lastFlight.arrival}`,
     flights,
@@ -282,7 +330,14 @@ function buildJourneyObject(flights) {
     periodLabel,
     depKstFormatted: formatInTz(startUtc, KOREA_TZ, { formatType: 'full' }),
     arrKstFormatted: arrivesKorea && endUtc ? formatInTz(endUtc, KOREA_TZ, { formatType: 'full' }) : '귀국편 미등록',
-    hasReturnFlight: arrivesKorea
+    hasReturnFlight: arrivesKorea,
+    homeName,
+    homeDepartureUtc,
+    homeDepartureKstShort,
+    homeDepartureBreakdown,
+    homeArrivalUtc,
+    homeArrivalKstShort,
+    homeArrivalBreakdown
   };
 }
 

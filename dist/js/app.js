@@ -1,23 +1,23 @@
-import { initPwa } from './pwa.js?v=27';
+import { initPwa } from './pwa.js?v=28';
 /**
  * flying mom - Main Application Coordinator
  * Bootstraps modules, manages live clock ticker, weather updates,
  * lazy-loaded map, multi-tab sync, and mobile bottom navigation.
  */
 
-import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=27';
-import { getCurrentOrNextJourney } from './journey.js?v=27';
-import { fetchCurrentWeather, fetchDestinationWeather, fetchDestinationStayForecast, clearWeatherCache } from './weather.js?v=27';
+import { determineCurrentStatus, STATUS_TYPES, getDirectionParticle } from './location-engine.js?v=28';
+import { getCurrentOrNextJourney } from './journey.js?v=28';
+import { fetchCurrentWeather, fetchDestinationWeather, fetchDestinationStayForecast, clearWeatherCache } from './weather.js?v=28';
 import { formatLocationTime, formatTzDateTime, formatMetaTime, formatInTz } from './timezone.js';
-import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=27';
-import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=27';
-import { initReportSection, renderReportSection } from './report.js?v=27';
-import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=27';
-import { initManagerListeners, openManagerModal } from './manager.js?v=27';
+import { initMap, updateMapWithStatus, resetToWorldView, focusCurrentLocation } from './map.js?v=28';
+import { initCalendar, prevCalendarMonth, nextCalendarMonth, goToTodayCalendar, renderCalendar } from './calendar.js?v=28';
+import { initReportSection, renderReportSection } from './report.js?v=28';
+import { initStorageSync, getSavedMonths, getMonthSchedule, saveMonthSchedule } from './storage.js?v=28';
+import { initManagerListeners, openManagerModal } from './manager.js?v=28';
 import { initThemeSwitcher } from './theme.js';
-import { initKimCrewInteractive } from './kimcrew-interactive.js?v=27';
-import { checkAndImportShareHash } from './qr-share.js?v=27';
-import { computeReturnCountdown, initFlightTrackerModal, parseTrackableFlightNumber, renderFlightNumberChipsHtml } from './flight-tracker.js?v=27';
+import { initKimCrewInteractive } from './kimcrew-interactive.js?v=28';
+import { checkAndImportShareHash } from './qr-share.js?v=28';
+import { computeReturnCountdown, initFlightTrackerModal, parseTrackableFlightNumber, renderFlightNumberChipsHtml } from './flight-tracker.js?v=28';
 
 let liveClockInterval = null;
 let mapInitialized = false;
@@ -747,10 +747,12 @@ function updateJourneyCard(now, statusData = null) {
           <div class="journey-info-item">
             <span class="info-label">한국 출발 (KST)</span>
             <span class="info-value">${j.depKstFormatted}</span>
+            ${j.homeDepartureKstShort ? `<span class="journey-home-time-sub" title="${j.homeDepartureBreakdown || ''}">🚗 ${j.homeName || '우리 집'} 출발 예정 · <strong>${j.homeDepartureKstShort}</strong></span>` : ''}
           </div>
           <div class="journey-info-item">
             <span class="info-label">한국 도착 예정 (KST)</span>
             <span class="info-value ${!j.hasReturnFlight ? 'text-warning' : ''}">${j.arrKstFormatted}</span>
+            ${j.hasReturnFlight && j.homeArrivalKstShort ? `<span class="journey-home-time-sub" title="${j.homeArrivalBreakdown || ''}">🏠 ${j.homeName || '우리 집'} 도착 예상 · <strong>${j.homeArrivalKstShort}</strong></span>` : ''}
           </div>
         </div>
         <div class="journey-info-row secondary-row ${showDestWeather ? 'has-dest-weather' : ''}">
