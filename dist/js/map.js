@@ -10,8 +10,8 @@
  * - Calculation: Airplane location & flight paths are calculated by the app based on registered schedules.
  */
 
-import { GWACHEON_BASE, getHomeBase } from './airports.js?v=26';
-import { STATUS_TYPES } from './location-engine.js?v=26';
+import { GWACHEON_BASE, getHomeBase } from './airports.js?v=27';
+import { STATUS_TYPES } from './location-engine.js?v=27';
 import { NATURAL_EARTH_WORLD } from './natural-earth.js';
 import { CUSTOM_MAP_STYLE } from './map-style.js';
 import { getCurrentThemeConfig, onThemeChange } from './theme.js';

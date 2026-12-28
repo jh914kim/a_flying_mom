@@ -35,9 +35,9 @@
  *  - Tesseract.js: Apache License 2.0
  */
 
-import { getAirport } from './airports.js?v=26';
+import { getAirport } from './airports.js?v=27';
 import { parseFlightTime } from './timezone.js';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=26';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=27';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CONSTANTS & PATHS (Relative to import.meta.url for subpath deployment)

@@ -20,9 +20,9 @@ import {
   savePostArrivalSettings,
   resetPostArrivalSettings,
   DEFAULT_POST_ARRIVAL_SETTINGS
-} from './airports.js?v=26';
+} from './airports.js?v=27';
 import { getCurrentThemeConfig } from './theme.js';
-import { showToast, showConfirm } from './ui-feedback.js?v=26';
+import { showToast, showConfirm } from './ui-feedback.js?v=27';
 
 function updateHomeCommutePreview(lat, lng) {
   const previewEl = document.getElementById('home-commute-preview');
