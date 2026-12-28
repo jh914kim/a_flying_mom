@@ -13,8 +13,8 @@
  *    - Multi-pass gallery QR image decoder (1000px -> 1600px -> center crop -> contrast stretch)
  */
 
-import { saveMonthSchedule, getMonthSchedule, validateMonthSchedule } from './storage.js?v=25';
-import { showToast, showConfirm } from './ui-feedback.js?v=25';
+import { saveMonthSchedule, getMonthSchedule, validateMonthSchedule } from './storage.js?v=26';
+import { showToast, showConfirm } from './ui-feedback.js?v=26';
 
 const QR_GEN_URLS = [
   'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js',

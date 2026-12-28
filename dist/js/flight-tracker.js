@@ -4,9 +4,9 @@
  * and generates direct external links to Flightradar24, FlightAware, Incheon Airport, and Google Flight Status.
  */
 
-import { formatInTz } from './timezone.js?v=25';
-import { isSkdExceptionCode } from './skd-codes.js?v=25';
-import { showToast } from './ui-feedback.js?v=25';
+import { formatInTz } from './timezone.js?v=26';
+import { isSkdExceptionCode } from './skd-codes.js?v=26';
+import { showToast } from './ui-feedback.js?v=26';
 
 const KOREA_TZ = 'Asia/Seoul';
 
