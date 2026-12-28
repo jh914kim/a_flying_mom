@@ -19,10 +19,14 @@ import {
   getPostArrivalSettings,
   savePostArrivalSettings,
   resetPostArrivalSettings,
-  DEFAULT_POST_ARRIVAL_SETTINGS
-} from './airports.js?v=28';
+  DEFAULT_POST_ARRIVAL_SETTINGS,
+  getDepartureBufferMinutes,
+  saveDepartureBufferMinutes,
+  resetDepartureBufferMinutes,
+  DEFAULT_DEPARTURE_BUFFER_MINUTES
+} from './airports.js?v=29';
 import { getCurrentThemeConfig } from './theme.js';
-import { showToast, showConfirm } from './ui-feedback.js?v=28';
+import { showToast, showConfirm } from './ui-feedback.js?v=29';
 
 function updateHomeCommutePreview(lat, lng) {
   const previewEl = document.getElementById('home-commute-preview');
@@ -166,6 +170,7 @@ export function openHomeModal() {
   const intlBriefInput = document.getElementById('input-briefing-international');
   const domPostArrInput = document.getElementById('input-post-arrival-domestic');
   const intlPostArrInput = document.getElementById('input-post-arrival-international');
+  const depBufferInput = document.getElementById('input-departure-buffer');
   const displayName = document.getElementById('home-display-name');
   const displayAddress = document.getElementById('home-display-address');
   const currentBadge = document.getElementById('home-current-badge');
@@ -182,6 +187,7 @@ export function openHomeModal() {
   if (intlBriefInput) intlBriefInput.value = String(briefingSettings.internationalMinutes ?? DEFAULT_BRIEFING_SETTINGS.internationalMinutes);
   if (domPostArrInput) domPostArrInput.value = String(postArrivalSettings.domesticMinutes ?? DEFAULT_POST_ARRIVAL_SETTINGS.domesticMinutes);
   if (intlPostArrInput) intlPostArrInput.value = String(postArrivalSettings.internationalMinutes ?? DEFAULT_POST_ARRIVAL_SETTINGS.internationalMinutes);
+  if (depBufferInput) depBufferInput.value = String(getDepartureBufferMinutes());
 
   if (displayName) displayName.textContent = currentHome.name || '우리 집';
   if (displayAddress) displayAddress.textContent = currentHome.address || '대한민국';
@@ -491,6 +497,7 @@ function handleSaveHome() {
   const intlBriefInput = document.getElementById('input-briefing-international');
   const domPostArrInput = document.getElementById('input-post-arrival-domestic');
   const intlPostArrInput = document.getElementById('input-post-arrival-international');
+  const depBufferInput = document.getElementById('input-departure-buffer');
 
   const name = (nameInput?.value || '').trim() || '우리 집';
   const baseAddr = (addrInput?.value || '').trim();
@@ -547,6 +554,14 @@ function handleSaveHome() {
     return;
   }
 
+  const depBufferRaw = (depBufferInput?.value || '').trim();
+  const depBuffer = depBufferRaw === '' ? DEFAULT_DEPARTURE_BUFFER_MINUTES : Number(depBufferRaw);
+  if (!Number.isFinite(depBuffer) || depBuffer < 0 || depBuffer > 120) {
+    showToast('출근 여유시간은 0~120분 사이로 입력해주세요.', 'error');
+    depBufferInput?.focus();
+    return;
+  }
+
   const city = name;
   const homeData = {
     code: 'HOME',
@@ -570,22 +585,23 @@ function handleSaveHome() {
     domesticMinutes: domPostArr,
     internationalMinutes: intlPostArr
   });
+  saveDepartureBufferMinutes(depBuffer);
   const ok = saveHomeBase(homeData);
   if (ok) {
     closeHomeModal();
-    showToast(`집 위치("${name}")와 이동·브리핑·입국 수속 설정이 저장되었습니다.`, 'success');
+    showToast(`집 위치("${name}")와 이동·브리핑·출근 여유 설정이 저장되었습니다.`, 'success');
   } else {
     showToast('저장 중 오류가 발생했습니다.', 'error');
   }
 }
 
 /**
- * Reset home location, commute overrides, briefing lead times, and post-arrival buffer to defaults
+ * Reset home location, commute overrides, briefing lead times, post-arrival buffer, and departure buffer to defaults
  */
 async function handleResetHome() {
   const confirmed = await showConfirm({
     title: '기본값 복원',
-    message: '집 위치(과천 본가)와 공항 이동·브리핑·입국 수속 시간을 모두 기본값으로 복원할까요?',
+    message: '집 위치(과천 본가)와 공항 이동·브리핑·입국 수속·출근 여유 시간을 모두 기본값으로 복원할까요?',
     confirmText: '복원하기',
     cancelText: '취소'
   });
@@ -593,8 +609,9 @@ async function handleResetHome() {
     clearCommuteOverrides();
     resetBriefingSettings();
     resetPostArrivalSettings();
+    resetDepartureBufferMinutes();
     resetHomeBase();
     openHomeModal();
-    showToast('집 위치 및 이동·브리핑·입국 수속 설정이 기본값으로 복원되었습니다.', 'success');
+    showToast('집 위치 및 출퇴근·브리핑 설정이 기본값으로 복원되었습니다.', 'success');
   }
 }

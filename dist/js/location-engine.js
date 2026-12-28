@@ -3,10 +3,10 @@
  * Estimates current status, location, in-flight progress, and geodesic great-circle flight paths.
  */
 
-import { getAirport, isKoreaBase, GWACHEON_BASE, getHomeBase, calculateCommuteMinutes, getBriefingSettings, getPostArrivalSettings } from './airports.js?v=28';
+import { getAirport, isKoreaBase, GWACHEON_BASE, getHomeBase, calculateCommuteMinutes, getBriefingSettings, getPostArrivalSettings, getDepartureBufferMinutes } from './airports.js?v=29';
 import { parseFlightTime, formatInTz } from './timezone.js';
-import { getAllSavedSchedules, getMonthSchedule } from './storage.js?v=28';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=28';
+import { getAllSavedSchedules, getMonthSchedule } from './storage.js?v=29';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=29';
 
 export const STATUS_TYPES = {
   UNKNOWN: 'UNKNOWN',
@@ -267,10 +267,12 @@ export function determineCurrentStatus(nowUtc = new Date()) {
         };
       }
 
-      // Check Commute Departure status (출근 중 - 집에서 공항으로 이동)
+      // Check Commute Departure status (출근 중 - 집에서 공항으로 이동 + 주차/도보 여유시간)
       const home = getHomeBase();
       const commuteMinutes = calculateCommuteMinutes(home, depAirport);
-      const commuteMs = commuteMinutes * 60 * 1000;
+      const depBufferMinutes = getDepartureBufferMinutes();
+      const totalCommuteMinutes = commuteMinutes + depBufferMinutes;
+      const commuteMs = totalCommuteMinutes * 60 * 1000;
       const commuteStartTs = depTs - briefingLeadMs - commuteMs;
 
       if (nowTs >= commuteStartTs && nowTs < depTs - briefingLeadMs) {

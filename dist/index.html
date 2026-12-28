@@ -30,7 +30,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="flying mom">
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=12">
-  <link rel="stylesheet" href="./css/style.css?v=28">
+  <link rel="stylesheet" href="./css/style.css?v=29">
 </head>
 <body>
 
@@ -598,7 +598,7 @@
 
   <!-- Main ES Module Entry Point -->
   <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
-  <script type="module" src="./js/app.js?v=28"></script>
+  <script type="module" src="./js/app.js?v=29"></script>
 
   <!-- Home Location Registration Modal -->
   <div class="modal-overlay home-modal-overlay" id="home-modal" role="dialog" aria-modal="true" aria-hidden="true" style="display: none;">
@@ -723,7 +723,7 @@
               <input type="number" min="15" max="300" step="5" id="input-briefing-international" class="form-input" value="105">
             </div>
           </div>
-          <div class="form-grid-2">
+          <div class="form-grid-2" style="margin-bottom: 10px;">
             <div class="form-group">
               <label for="input-post-arrival-domestic" style="font-size: 0.75rem;">국내선 도착 후 준비 (분)</label>
               <input type="number" min="0" max="120" step="5" id="input-post-arrival-domestic" class="form-input" value="20">
@@ -732,6 +732,10 @@
               <label for="input-post-arrival-international" style="font-size: 0.75rem;">국제선 입국 수속 (분)</label>
               <input type="number" min="0" max="180" step="5" id="input-post-arrival-international" class="form-input" value="45">
             </div>
+          </div>
+          <div class="form-group">
+            <label for="input-departure-buffer" style="font-size: 0.75rem;">출근 여유시간 · 주차/도보/셔틀 (분)</label>
+            <input type="number" min="0" max="120" step="5" id="input-departure-buffer" class="form-input" value="30">
           </div>
         </div>
       </div>

@@ -10,11 +10,12 @@ import {
   getHomeBase,
   calculateCommuteMinutes,
   getBriefingSettings,
-  getPostArrivalSettings
-} from './airports.js?v=28';
-import { getSortedFlightTimeline } from './location-engine.js?v=28';
+  getPostArrivalSettings,
+  getDepartureBufferMinutes
+} from './airports.js?v=29';
+import { getSortedFlightTimeline } from './location-engine.js?v=29';
 import { formatInTz, formatKoreanMonthDayWeekday } from './timezone.js';
-import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=28';
+import { getSkdCodeInfo, isSkdExceptionCode } from './skd-codes.js?v=29';
 
 const KOREA_TZ = 'Asia/Seoul';
 
@@ -281,9 +282,12 @@ function buildJourneyObject(flights) {
       const briefingMins = isDomesticDep ? briefingSettings.domesticMinutes : briefingSettings.internationalMinutes;
       const depAp = firstFlight.depAirport || getAirport(firstFlight.from);
       const commuteMins = calculateCommuteMinutes(home, depAp);
-      homeDepartureUtc = new Date(firstFlight.depUtc.getTime() - (briefingMins + commuteMins) * 60 * 1000);
+      const depBufferMins = getDepartureBufferMinutes();
+      homeDepartureUtc = new Date(firstFlight.depUtc.getTime() - (briefingMins + commuteMins + depBufferMins) * 60 * 1000);
       homeDepartureKstShort = formatShortKstDateTime(homeDepartureUtc);
-      homeDepartureBreakdown = `브리핑 ${briefingMins}분 전 + 공항 이동 ${commuteMins}분 반영`;
+      homeDepartureBreakdown = depBufferMins > 0
+        ? `브리핑 ${briefingMins}분 전 + 이동 ${commuteMins}분 + 출근 여유 ${depBufferMins}분 반영`
+        : `브리핑 ${briefingMins}분 전 + 공항 이동 ${commuteMins}분 반영`;
     }
     if (arrivesKorea && lastFlight?.arrUtc) {
       const isDomesticArr = isKoreaBase(lastFlight.from) || (lastFlight.depAirport && lastFlight.depAirport.country === '대한민국');

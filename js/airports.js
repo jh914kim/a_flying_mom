@@ -303,6 +303,51 @@ export function resetPostArrivalSettings() {
   }
 }
 
+export const DEFAULT_DEPARTURE_BUFFER_MINUTES = 30;
+
+/**
+ * Get saved departure commute buffer minutes (parking, shuttle, walking to crew center)
+ */
+export function getDepartureBufferMinutes() {
+  try {
+    const raw = localStorage.getItem('flyingmom_departure_buffer_minutes');
+    if (raw !== null && raw !== '') {
+      const val = Number(raw);
+      if (Number.isFinite(val) && val >= 0 && val <= 120) {
+        return Math.round(val);
+      }
+    }
+  } catch (_) {}
+  return DEFAULT_DEPARTURE_BUFFER_MINUTES;
+}
+
+/**
+ * Save custom departure commute buffer minutes (0~120)
+ */
+export function saveDepartureBufferMinutes(minutes) {
+  try {
+    const num = Number(minutes);
+    const clean = (Number.isFinite(num) && num >= 0 && num <= 120)
+      ? Math.round(num)
+      : DEFAULT_DEPARTURE_BUFFER_MINUTES;
+    localStorage.setItem('flyingmom_departure_buffer_minutes', String(clean));
+    window.dispatchEvent(new CustomEvent('homeBaseChanged'));
+    return true;
+  } catch (e) {
+    console.error('Failed to save departure buffer minutes:', e);
+    return false;
+  }
+}
+
+export function resetDepartureBufferMinutes() {
+  try {
+    localStorage.removeItem('flyingmom_departure_buffer_minutes');
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 /**
  * Calculates automatic driving commute duration in minutes ignoring manual overrides.
  */

@@ -3,7 +3,7 @@
  * Handles IANA timezones, Daylight Saving Time (DST), and UTC conversions using native Intl API.
  */
 
-import { getAirport, GWACHEON_BASE } from './airports.js?v=28';
+import { getAirport, GWACHEON_BASE } from './airports.js?v=29';
 
 const KOREA_TZ = 'Asia/Seoul';
 

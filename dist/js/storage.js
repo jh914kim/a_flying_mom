@@ -17,10 +17,13 @@ import {
   resetBriefingSettings,
   getPostArrivalSettings,
   savePostArrivalSettings,
-  resetPostArrivalSettings
-} from './airports.js?v=28';
+  resetPostArrivalSettings,
+  getDepartureBufferMinutes,
+  saveDepartureBufferMinutes,
+  resetDepartureBufferMinutes
+} from './airports.js?v=29';
 import { parseFlightTime } from './timezone.js';
-import { isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=28';
+import { isSkdExceptionCode, isStandbySkdCode } from './skd-codes.js?v=29';
 
 const STORAGE_KEY_PREFIX = 'flyingmom_schedule_';
 const STORAGE_INDEX_KEY = 'flyingmom_months_index';
@@ -352,6 +355,7 @@ export function exportFullBackup() {
       commuteOverrides: getCommuteOverrides(),
       briefingSettings: getBriefingSettings(),
       postArrivalSettings: getPostArrivalSettings(),
+      departureBufferMinutes: getDepartureBufferMinutes(),
       theme,
       kimcrewSwim
     }
@@ -452,6 +456,12 @@ export function importFullBackup(data) {
     savePostArrivalSettings(settings.postArrivalSettings);
   } else {
     resetPostArrivalSettings();
+  }
+
+  if (typeof settings.departureBufferMinutes === 'number') {
+    saveDepartureBufferMinutes(settings.departureBufferMinutes);
+  } else {
+    resetDepartureBufferMinutes();
   }
 
   try {

@@ -1,7 +1,7 @@
 /**
  * PWA Service Worker Registration & Chrome Install Prompt Controller
  */
-import { showToast } from './ui-feedback.js?v=28';
+import { showToast } from './ui-feedback.js?v=29';
 
 let deferredPrompt = null;
 
